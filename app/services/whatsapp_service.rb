@@ -1,3 +1,4 @@
+# app/services/whatsapp_service.rb
 class WhatsappService
   GRAPH_BASE = "https://graph.facebook.com/v23.0"
 
@@ -107,11 +108,11 @@ class WhatsappService
             },
             {
               type: "reply",
-              reply: { id: "MY_ORDERS", title: "My Orders" },
+              reply: { id: "REQUEST_LEAVE", title: "Request Leave" },
             },
             {
               type: "reply",
-              reply: { id: "MORE_OPTIONS", title: "More Options" },
+              reply: { id: "CHANGE_ORDER", title: "Change Order" },
             },
           ],
         },

@@ -1,10 +1,8 @@
 # app/services/conversation_service.rb
 class ConversationService
   BUTTON_ROUTES = {
-    "change_order" => :handle_change_order,
-    "Change order" => :handle_change_order,
-    "request_leave" => :handle_request_leave,
-    "Request Leave" => :handle_request_leave,
+    "CHANGE_ORDER" => :handle_change_order,
+    "REQUEST_LEAVE" => :handle_request_leave,
     "VIEW_CATALOG" => :handle_view_catalog,
   }.freeze
 

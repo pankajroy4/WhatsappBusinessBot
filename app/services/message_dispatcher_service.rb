@@ -1,3 +1,4 @@
+# app/services/message_dispatcher_service.rb
 class MessageDispatcherService
   def self.call(tenant, message)
     msg_id = message["id"]
