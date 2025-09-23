@@ -1,0 +1,45 @@
+class MessageDispatcherService
+  def self.call(tenant, message)
+    msg_id = message["id"]
+    from = message["from"]
+
+    DedupService.process_once(tenant.id, msg_id) do
+      case message["type"]
+      when "interactive"
+        handle_interactive(tenant, from, message["interactive"])
+      when "button"
+        ConversationService.handle_interactive_reply(tenant, from, message.dig("button", "payload"))
+      when "text"
+        handle_text(tenant, from, message.dig("text", "body"))
+      when "order"
+        handle_interactive_order(tenant, message)
+      end
+    end
+  end
+
+  def self.handle_interactive(tenant, from, interactive)
+    case interactive["type"]
+    when "button_reply"
+      ConversationService.handle_interactive_reply(tenant, from, interactive["button_reply"]["id"])
+    when "list_reply"
+      ConversationService.handle_interactive_reply(tenant, from, interactive["list_reply"]["id"])
+    end
+  end
+
+  def self.handle_text(tenant, from, text)
+    text = text.to_s.strip
+    if text.downcase == "menu"
+      ConversationService.start_menu(tenant, from)
+    else
+      ConversationService.handle_user_text(tenant, from, text)
+    end
+  end
+
+  def self.handle_interactive_order(tenant, message)
+    from = message["from"]
+    order_data = message["order"]
+    product_items = order_data["product_items"]
+
+    ConversationService.handle_order(tenant, from, order_data, product_items)
+  end
+end

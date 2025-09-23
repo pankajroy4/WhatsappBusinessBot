@@ -1,15 +1,14 @@
 class WhatsappService
-  GRAPH_BASE = "https://graph.facebook.com/v20.0"
+  GRAPH_BASE = "https://graph.facebook.com/v23.0"
 
   def self.send_request(tenant, payload)
     url = "#{GRAPH_BASE}/#{tenant.phone_number_id}/messages"
     headers = {
       "Authorization" => "Bearer #{tenant.access_token}",
-      "Content-Type" => "application/json"
+      "Content-Type" => "application/json",
     }
     resp = HTTParty.post(url, body: payload.to_json, headers: headers)
     Rails.logger.error("\n***** [WhatsApp #{tenant.name} - #{tenant.id}] Response: #{resp.body} *****")
-    WHATSAPP_LOGGER.error("***** [WhatsApp #{tenant.name} - #{tenant.id}] Response: #{resp.body} *****\n")
     resp
   end
 
@@ -18,7 +17,7 @@ class WhatsappService
       messaging_product: "whatsapp",
       to: to,
       type: "text",
-      text: { body: text }
+      text: { body: text },
     }
     send_request(tenant, payload)
   end
@@ -32,8 +31,8 @@ class WhatsappService
         type: "list",
         header: { type: "text", text: header },
         body: { text: body },
-        action: { button: button_text, sections: sections }
-      }
+        action: { button: button_text, sections: sections },
+      },
     }
     send_request(tenant, payload)
   end
@@ -47,20 +46,127 @@ class WhatsappService
         type: "button",
         body: { text: body },
         action: {
-          buttons: buttons.map { |b| { type: "reply", reply: { id: b[:id], title: b[:title] } } }
-        }
-      }
+          buttons: buttons.map { |b| { type: "reply", reply: { id: b[:id], title: b[:title] } } },
+        },
+      },
     }
     send_request(tenant, payload)
   end
 
-  def self.send_template(tenant, to, template)
+  def self.send_catlog(tenant, to)
     payload = {
       messaging_product: "whatsapp",
       to: to,
-      type: "template",
-      template: template
+      type: "interactive",
+      interactive: {
+        type: "product_list",
+        header: { type: "text", text: "Our Product Menu" },
+        body: { text: "Select an item to view details:" },
+        footer: { text: "PurePani Catalog" },
+        action: {
+          catalog_id: "722860974113261", #As of now hard code, later we can get it from tenant
+          sections: [
+            {
+              title: "Dairy Products",
+              product_items: [
+                { product_retailer_id: "va3imabww0" }, #As of now hard code, later we can get it from tenant
+                { product_retailer_id: "cjxara8yg8" },
+                { product_retailer_id: "77p4azrdm0" },
+                { product_retailer_id: "0ruqpgfzpu" },
+                { product_retailer_id: "3e6qwtwdk9" },
+                { product_retailer_id: "uttiznr6ek" },
+              ],
+            },
+          ],
+        },
+      },
     }
+
+    send_request(tenant, payload)
+  end
+
+  def self.send_interactive_greeting_menu(tenant, to)
+    payload = {
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to: to,
+      type: "interactive",
+      interactive: {
+        type: "button",
+        header: {
+          type: "image",
+          image: { link: "https://525289b85470.ngrok-free.app/images/purepani.png" },
+        },
+        body: { text: "Welcome to PurePani! Please choose an option:" },
+        footer: { text: "PurePani - Water Bussiness Solution" },
+        action: {
+          buttons: [
+            {
+              type: "reply",
+              reply: { id: "VIEW_CATALOG", title: "View Products" },
+            },
+            {
+              type: "reply",
+              reply: { id: "MY_ORDERS", title: "My Orders" },
+            },
+            {
+              type: "reply",
+              reply: { id: "MORE_OPTIONS", title: "More Options" },
+            },
+          ],
+        },
+      },
+    }
+
+    send_request(tenant, payload)
+  end
+
+  def self.send_interactive_order_confirmation(tenant, to, total)
+    order_id = 123
+    payload = {
+      messaging_product: "whatsapp",
+      to: to,
+      type: "interactive",
+      interactive: {
+        type: "button",
+        body: {
+          text: "Your order total is ₹#{total}. Do you want to confirm?",
+        },
+        action: {
+          buttons: [
+            { type: "reply", reply: { id: "CONFIRM_ORDER_#{order_id}", title: "Confirm" } },
+            { type: "reply", reply: { id: "CANCEL_ORDER_#{order_id}", title: "Cancel" } },
+          ],
+        },
+      },
+    }
+
+    send_request(tenant, payload)
+  end
+
+  def self.send_order_confirmed(tenant, to, order_id)
+    payload = {
+      messaging_product: "whatsapp",
+      to: to,
+      type: "text",
+      text: {
+        body: "Thank you! Your order ##{order_id} has been confirmed. We will notify you once it’s out for delivery 🚚",
+      },
+    }
+
+    send_request(tenant, payload)
+  end
+
+  def self.send_order_cancelled(tenant, to, order_id)
+    payload = {
+      messaging_product: "whatsapp",
+      to: to,
+      type: "text",
+      text: {
+        body: "Your order ##{order_id} has been cancelled as per your request. If this was a mistake, reply *menu* to place a new order.",
+      },
+    }
+
     send_request(tenant, payload)
   end
 end

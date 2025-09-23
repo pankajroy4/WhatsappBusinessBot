@@ -3,14 +3,13 @@ class DedupService
 
   def self.process_once(tenant_id, message_id)
     key = "whatsapp:#{tenant_id}:msg:#{message_id}"
-    # Try to set with NX (only if not exists) + EX (expiry)
     inserted = $redis.set(key, "1", nx: true, ex: TTL_SECONDS)
 
     if inserted
-      yield # process the message
+      yield
     else
       Rails.logger.info("\n***** Duplicate message #{message_id} skipped *****")
-      WHATSAPP_LOGGER.info("***** [WhatsApp #{tenant.name} - #{tenant.id}] Response: #{resp.body} *****\n")
+      WHATSAPP_LOGGER.info("***** [WhatsApp - #{tenant_id}] Response: #{message_id} *****\n")
     end
   end
 end
