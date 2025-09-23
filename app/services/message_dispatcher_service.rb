@@ -4,6 +4,14 @@ class MessageDispatcherService
     msg_id = message["id"]
     from = message["from"]
 
+    # Check if this customer is registered under the tenant
+    # customer = Customer.find_by(tenant: tenant, phone: from)
+    # unless customer
+    #   Rails.logger.warn("Unregistered customer #{from} tried to message tenant #{tenant.id}")
+    #   WhatsappService.send_text( tenant, from, "Sorry, your number is not registered with #{tenant.name}. Please contact support.")
+    #   return
+    # end
+
     DedupService.process_once(tenant.id, msg_id) do
       case message["type"]
       when "interactive"
@@ -21,7 +29,14 @@ class MessageDispatcherService
   def self.handle_interactive(tenant, from, interactive)
     case interactive["type"]
     when "button_reply"
-      ConversationService.handle_interactive_reply(tenant, from, interactive["button_reply"]["id"])
+      case interactive["button_reply"]["id"]
+      when "SHIFT_MORNING"
+        ConversationService.handle_user_text(tenant, from, "morning")
+      when "SHIFT_EVENING"
+        ConversationService.handle_user_text(tenant, from, "evening")
+      else
+        ConversationService.handle_interactive_reply(tenant, from, interactive["button_reply"]["id"])
+      end
     when "list_reply"
       ConversationService.handle_interactive_reply(tenant, from, interactive["list_reply"]["id"])
     end

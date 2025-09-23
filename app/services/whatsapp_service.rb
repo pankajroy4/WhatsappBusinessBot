@@ -122,8 +122,8 @@ class WhatsappService
     send_request(tenant, payload)
   end
 
-  def self.send_interactive_order_confirmation(tenant, to, total)
-    order_id = 123
+  def self.send_interactive_order_confirmation(tenant, to, total, shift)
+    order_id = SecureRandom.hex(4) # later replace with DB id
     payload = {
       messaging_product: "whatsapp",
       to: to,
@@ -131,7 +131,7 @@ class WhatsappService
       interactive: {
         type: "button",
         body: {
-          text: "Your order total is ₹#{total}. Do you want to confirm?",
+          text: "Your order total is ₹#{total}, scheduled for *#{shift.capitalize}* delivery. Do you want to confirm?",
         },
         action: {
           buttons: [
@@ -145,16 +145,15 @@ class WhatsappService
     send_request(tenant, payload)
   end
 
-  def self.send_order_confirmed(tenant, to, order_id)
+  def self.send_order_confirmed(tenant, to, order_id, shift)
     payload = {
       messaging_product: "whatsapp",
       to: to,
       type: "text",
       text: {
-        body: "Thank you! Your order ##{order_id} has been confirmed. We will notify you once it’s out for delivery 🚚",
+        body: "✅ Thank you! Your order ##{order_id} has been confirmed for *#{shift.capitalize}* delivery. We’ll notify you once it’s out for delivery 🚚",
       },
     }
-
     send_request(tenant, payload)
   end
 
@@ -168,6 +167,40 @@ class WhatsappService
       },
     }
 
+    send_request(tenant, payload)
+  end
+
+  def self.send_shift_selection(tenant, to, total)
+    payload = {
+      messaging_product: "whatsapp",
+      to: to,
+      type: "interactive",
+      interactive: {
+        type: "button",
+        body: {
+          text: "Your order total is ₹#{total}. Please choose your delivery shift:",
+        },
+        action: {
+          buttons: [
+            { type: "reply", reply: { id: "SHIFT_MORNING", title: "Morning" } },
+            { type: "reply", reply: { id: "SHIFT_EVENING", title: "Evening" } },
+          ],
+        },
+      },
+    }
+    send_request(tenant, payload)
+  end
+
+  def self.send_order_confirmation_with_shift(tenant, to, shift, order_data, product_items)
+    total = product_items.sum { |item| item["quantity"].to_i * item["item_price"].to_f }
+    payload = {
+      messaging_product: "whatsapp",
+      to: to,
+      type: "text",
+      text: {
+        body: "Your order (₹#{total}) is scheduled for *#{shift.capitalize}* delivery. Reply 'menu' to continue.",
+      },
+    }
     send_request(tenant, payload)
   end
 end
