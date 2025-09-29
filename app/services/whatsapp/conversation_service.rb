@@ -12,14 +12,13 @@ class Whatsapp::ConversationService
   }.freeze
 
   def self.start_menu(tenant, from)
-    session = Session.find_or_initialize_by(tenant: tenant, phone: from)
-    session.update!(state: "menu")
-
+    session = Session.find_or_create_by!(tenant: tenant, phone: from)
+    session.show_menu! unless session.menu?
     Whatsapp::WhatsappService.send_interactive_greeting_menu(tenant, from)
   end
 
   def self.handle_interactive_reply(tenant, from, id)
-    session = Session.find_or_initialize_by(tenant: tenant, phone: from)
+    session = Session.find_or_create_by!(tenant: tenant, phone: from)
 
     if BUTTON_ROUTES.key?(id)
       send(BUTTON_ROUTES[id], session, tenant, from)
@@ -36,44 +35,32 @@ class Whatsapp::ConversationService
   end
 
   def self.handle_user_text(tenant, from, text)
-    session = Session.find_or_initialize_by(tenant: tenant, phone: from)
-
-    if session.state.nil? || session.state == "menu"
-      return start_menu(tenant, from)
-    end
+    session = Session.find_or_create_by!(tenant: tenant, phone: from)
+    text = text.to_s.strip
 
     case session.state
+    when "idle", "menu"
+      return start_menu(tenant, from)
     when "change_order_wait"
       order_id, qty = text.split(",").map(&:strip)
-      # TODO: call Orders API for tenant
-      session.update!(state: "idle")
+      # TODO: call Orders API
+      session.reset!
       Whatsapp::WhatsappService.send_text(tenant, from, "Order #{order_id} updated with quantity #{qty}.")
     when "request_leave_wait"
       # TODO: parse dates and call HR API
-      session.update!(state: "idle")
+      session.reset!
       Whatsapp::WhatsappService.send_text(tenant, from, "Leave request received: #{text}")
     when "shift_selection"
-      if %w[morning evening].include?(text.downcase)
-        order_data = JSON.parse(session.data)["order_data"]
-        product_items = JSON.parse(session.data)["product_items"]
-        shift = text.downcase
-
-        # Save shift info temporarily in session
-        session.update!(state: "confirm_order", data: { order_data: order_data, product_items: product_items, shift: shift }.to_json)
-
-        total = product_items.sum { |item| item["quantity"].to_i * item["item_price"].to_f }
-        Whatsapp::WhatsappService.send_interactive_order_confirmation(tenant, from, total, shift)
-      else
-        Whatsapp::WhatsappService.send_text(tenant, from, "Please reply with 'morning' or 'evening' for your delivery shift.")
-      end
+      handle_shift_selection(session, tenant, from, text)
     else
       Whatsapp::WhatsappService.send_text(tenant, from, "Sorry, I couldn't process that. Reply 'menu' to start.")
     end
   end
 
   def self.handle_order(tenant, from, order_data, product_items)
-    session = Session.find_or_initialize_by(tenant: tenant, phone: from)
-    session.update!(state: "shift_selection", data: { order_data: order_data, product_items: product_items }.to_json)
+    session = Session.find_or_create_by!(tenant: tenant, phone: from)
+    session.select_shift!
+    session.update!(data: { order_data: order_data, product_items: product_items }.to_json)
 
     price = product_items.sum { |item| item["quantity"].to_i * item["item_price"].to_f }
     Whatsapp::WhatsappService.send_shift_selection(tenant, from, price.round(2))
@@ -82,12 +69,12 @@ class Whatsapp::ConversationService
   private
 
   def self.handle_change_order(session, tenant, from)
-    session.update!(state: "change_order_wait")
+    session.request_change_order!
     Whatsapp::WhatsappService.send_text(tenant, from, "Please send your Order ID and new quantity in format: ORDER123, 5")
   end
 
   def self.handle_request_leave(session, tenant, from)
-    session.update!(state: "request_leave_wait")
+    session.request_leave!
     Whatsapp::WhatsappService.send_text(tenant, from, "Please send leave dates in format: yyyy-mm-dd to yyyy-mm-dd")
   end
 
@@ -101,10 +88,8 @@ class Whatsapp::ConversationService
       data = JSON.parse(session.data)
       shift = data["shift"]
 
-      # Persist order here:
-      # order = Order.create!(tenant: tenant, phone: from, shift: shift, ...)
-
-      session.update!(state: "idle", data: nil)
+      # TODO: Persist order to DB
+      session.reset!
       Whatsapp::WhatsappService.send_order_confirmed(tenant, from, order_id, shift)
     else
       Whatsapp::WhatsappService.send_text(tenant, from, "Order ##{order_id} not found.")
@@ -112,9 +97,9 @@ class Whatsapp::ConversationService
   end
 
   def self.handle_cancel_order(order_id, tenant, from)
-    # order = Order.find_by(id: order_id)
     if order_id
-      # order.update!(status: "cancelled")
+      # TODO: Update order status
+      session.reset!
       Whatsapp::WhatsappService.send_order_cancelled(tenant, from, order_id)
     else
       Whatsapp::WhatsappService.send_text(tenant, from, "Order ##{order_id} not found.")
@@ -123,5 +108,22 @@ class Whatsapp::ConversationService
 
   def self.handle_unknown_choice(tenant, from)
     Whatsapp::WhatsappService.send_text(tenant, from, "I didn't understand that choice. Reply 'menu' to see options.")
+  end
+
+  def self.handle_shift_selection(session, tenant, from, text)
+    if %w[morning evening].include?(text.downcase)
+      data = JSON.parse(session.data)
+      order_data = data["order_data"]
+      product_items = data["product_items"]
+      shift = text.downcase
+
+      session.confirm_order!
+      session.update!(data: { order_data: order_data, product_items: product_items, shift: shift }.to_json)
+
+      total = product_items.sum { |item| item["quantity"].to_i * item["item_price"].to_f }
+      Whatsapp::WhatsappService.send_interactive_order_confirmation(tenant, from, total, shift)
+    else
+      Whatsapp::WhatsappService.send_text(tenant, from, "Please reply with 'morning' or 'evening' for your delivery shift.")
+    end
   end
 end

@@ -62,9 +62,9 @@ group :test do
   gem "selenium-webdriver"
 end
 
-
 gem "redis"
 gem "sidekiq"
 gem "httparty"
 gem "active_model_serializers"
-gem 'pry', '~> 0.15.2'
+gem "pry", "~> 0.15.2"
+gem "aasm"
