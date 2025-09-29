@@ -1,4 +1,4 @@
-# app/services/whatsapp_service.rb
+# ==================== app/services/whatsapp_service.rb ====================
 class WhatsappService
   GRAPH_BASE = "https://graph.facebook.com/v23.0"
 
@@ -96,7 +96,7 @@ class WhatsappService
         type: "button",
         header: {
           type: "image",
-          image: { link: "https://525289b85470.ngrok-free.app/images/purepani.png" },
+          image: { link: "https://dc3cb62f00f3.ngrok-free.app/images/purepani.png" },
         },
         body: { text: "Welcome to PurePani! Please choose an option:" },
         footer: { text: "PurePani - Water Bussiness Solution" },
@@ -151,7 +151,7 @@ class WhatsappService
       to: to,
       type: "text",
       text: {
-        body: "✅ Thank you! Your order ##{order_id} has been confirmed for *#{shift.capitalize}* delivery. We’ll notify you once it’s out for delivery 🚚",
+        body: "Thank you! Your order ##{order_id} has been confirmed for *#{shift.capitalize}* delivery. We'll notify you once it's out for delivery.",
       },
     }
     send_request(tenant, payload)

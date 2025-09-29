@@ -1,4 +1,4 @@
-# app/services/webhook_processor_service.rb
+# =================== app/services/webhook_processor_service.rb ====================
 class WebhookProcessorService
   class InvalidPayloadError < StandardError; end
 

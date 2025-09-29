@@ -1,4 +1,4 @@
-# app/services/conversation_service.rb
+# =========================== app/services/conversation_service.rb ========================
 class ConversationService
   BUTTON_ROUTES = {
     "CHANGE_ORDER" => :handle_change_order,
@@ -35,24 +35,6 @@ class ConversationService
     end
   end
 
-  # def self.handle_user_text(tenant, from, text)
-  #   session = Session.find_or_initialize_by(tenant: tenant, phone: from)
-
-  #   case session.state
-  #   when "change_order_wait"
-  #     order_id, qty = text.split(",").map(&:strip)
-  #     # TODO: call Orders API for tenant
-  #     session.update!(state: "idle")
-  #     WhatsappService.send_text(tenant, from, "Order #{order_id} updated with quantity #{qty}.")
-  #   when "request_leave_wait"
-  #     # TODO: parse dates and call HR API
-  #     session.update!(state: "idle")
-  #     WhatsappService.send_text(tenant, from, "Leave request received: #{text}")
-  #   else
-  #     WhatsappService.send_text(tenant, from, "Sorry, I couldn't process that. Reply 'menu' to start.")
-  #   end
-  # end
-
   def self.handle_user_text(tenant, from, text)
     session = Session.find_or_initialize_by(tenant: tenant, phone: from)
 
@@ -88,22 +70,6 @@ class ConversationService
       WhatsappService.send_text(tenant, from, "Sorry, I couldn't process that. Reply 'menu' to start.")
     end
   end
-
-  # def self.handle_order(tenant, from, order_data, product_items)
-  #   # Create Order in DB. We can call the existing service with order and products data to create order.
-  #   # order = Order.create!(tenant: tenant, wa_id: wa_id, catalog_id: order_data["catalog_id"], currency: product_items.first["currency"], status: "pending")
-
-  #   # product_items.each do |item|
-  #   #   product = Product.find_by(retailer_id: item["product_retailer_id"])
-  #   #   order.order_items.create!( product: product, quantity: item["quantity"], price: item["item_price"])
-  #   # end
-
-  #   price = 0
-  #   product_items.each do |item|
-  #     price += item["quantity"].to_i * item["item_price"].to_f
-  #   end
-  #   WhatsappService.send_interactive_order_confirmation(tenant, from, price.round(2))
-  # end
 
   def self.handle_order(tenant, from, order_data, product_items)
     session = Session.find_or_initialize_by(tenant: tenant, phone: from)
