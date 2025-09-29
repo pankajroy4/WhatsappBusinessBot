@@ -14,10 +14,8 @@ module Api
       end
 
       def receive
-        Whatsapp::WebhookProcessorService.call(params.to_unsafe_h)
+        ProcessWebhookJob.perform_later(request.raw_post)
         head :ok
-      rescue Whatsapp::WebhookProcessorService::InvalidPayloadError
-        head :bad_request
       end
 
       private

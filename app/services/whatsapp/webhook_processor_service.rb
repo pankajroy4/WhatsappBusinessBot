@@ -3,18 +3,20 @@ class Whatsapp::WebhookProcessorService
   class InvalidPayloadError < StandardError; end
 
   def self.call(body)
-    raise InvalidPayloadError unless body["entry"]
+    raise InvalidPayloadError unless body.is_a?(Hash) && body["entry"].present?
 
     body["entry"].each do |entry|
       tenant = Tenant.find_by(waba_id: entry["id"])
       unless tenant
-        Rails.logger.warn("Tenant not found for waba_id=#{entry["id"]}")
+        WHATSAPP_LOGGER.warn("[WebhookProcessor] Tenant not found for waba_id: #{entry["id"]}")
         next
       end
 
-      Array(entry["changes"]).each do |change|
-        Array(change.dig("value", "messages")).each do |message|
-          Whatsapp::MessageDispatcherService.call(tenant, message)
+      changes = Array(entry["changes"])
+      changes.each do |change|
+        messages = Array(change.dig("value", "messages"))
+        messages.each do |message|
+          MessageDispatchJob.perform_later(tenant.id, message)
         end
       end
     end
