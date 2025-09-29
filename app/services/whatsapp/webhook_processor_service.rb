@@ -1,5 +1,5 @@
 # =================== app/services/webhook_processor_service.rb ====================
-class WebhookProcessorService
+class Whatsapp::WebhookProcessorService
   class InvalidPayloadError < StandardError; end
 
   def self.call(body)
@@ -14,7 +14,7 @@ class WebhookProcessorService
 
       Array(entry["changes"]).each do |change|
         Array(change.dig("value", "messages")).each do |message|
-          MessageDispatcherService.call(tenant, message)
+          Whatsapp::MessageDispatcherService.call(tenant, message)
         end
       end
     end

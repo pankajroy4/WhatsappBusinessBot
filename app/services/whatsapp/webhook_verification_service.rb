@@ -1,4 +1,4 @@
-class WebhookVerificationService
+class Whatsapp::WebhookVerificationService
   def self.call(params)
     mode = params["hub.mode"]
     token = params["hub.verify_token"]

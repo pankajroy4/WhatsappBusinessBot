@@ -1,4 +1,4 @@
-class DedupService
+class Whatsapp::DedupService
   TTL_SECONDS = 2.days.to_i
 
   def self.process_once(tenant_id, message_id)

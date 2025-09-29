@@ -6,7 +6,7 @@ module Api
       before_action :verify_signature, only: [:receive]
 
       def verify
-        if WebhookVerificationService.call(params)
+        if Whatsapp::WebhookVerificationService.call(params)
           render plain: params["hub.challenge"], status: :ok
         else
           head :forbidden
@@ -14,16 +14,16 @@ module Api
       end
 
       def receive
-        WebhookProcessorService.call(params.to_unsafe_h)
+        Whatsapp::WebhookProcessorService.call(params.to_unsafe_h)
         head :ok
-      rescue WebhookProcessorService::InvalidPayloadError
+      rescue Whatsapp::WebhookProcessorService::InvalidPayloadError
         head :bad_request
       end
 
       private
 
       def verify_signature
-        return head :forbidden unless SignatureVerifierService.call(
+        return head :forbidden unless Whatsapp::SignatureVerifierService.call(
           request.raw_post,
           request.headers["X-Hub-Signature-256"]
         )

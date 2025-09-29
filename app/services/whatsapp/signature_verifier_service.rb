@@ -1,4 +1,4 @@
-class SignatureVerifierService
+class Whatsapp::SignatureVerifierService
   def self.call(raw_body, signature)
     return false unless signature
 
