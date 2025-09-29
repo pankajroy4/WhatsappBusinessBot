@@ -54,35 +54,60 @@ class WhatsappService
     send_request(tenant, payload)
   end
 
+  # def self.send_catlog(tenant, to)
+  #   payload = {
+  #     messaging_product: "whatsapp",
+  #     to: to,
+  #     type: "interactive",
+  #     interactive: {
+  #       type: "product_list",
+  #       header: { type: "text", text: "Our Product Menu" },
+  #       body: { text: "Select an item to view details:" },
+  #       footer: { text: "PurePani Catalog" },
+  #       action: {
+  #         catalog_id: "722860974113261", #As of now hard code, later we can get it from tenant
+  #         sections: [
+  #           {
+  #             title: "Dairy Products",
+  #             product_items: [
+  #               { product_retailer_id: "va3imabww0" }, #As of now hard code, later we can get it from tenant
+  #               { product_retailer_id: "cjxara8yg8" },
+  #               { product_retailer_id: "77p4azrdm0" },
+  #               { product_retailer_id: "0ruqpgfzpu" },
+  #               { product_retailer_id: "3e6qwtwdk9" },
+  #               { product_retailer_id: "uttiznr6ek" },
+  #             ],
+  #           },
+  #         ],
+  #       },
+  #     },
+  #   }
+
+  #   send_request(tenant, payload)
+  # end
+
   def self.send_catlog(tenant, to)
     payload = {
       messaging_product: "whatsapp",
+      recipient_type: "individual",
       to: to,
       type: "interactive",
       interactive: {
-        type: "product_list",
-        header: { type: "text", text: "Our Product Menu" },
-        body: { text: "Select an item to view details:" },
-        footer: { text: "PurePani Catalog" },
+        type: "catalog_message",
+        body: {
+          text: "Hello, Welcome to PurePani catlog! Thanks for your interest. Select an item to view details.",
+        },
         action: {
-          catalog_id: "722860974113261", #As of now hard code, later we can get it from tenant
-          sections: [
-            {
-              title: "Dairy Products",
-              product_items: [
-                { product_retailer_id: "va3imabww0" }, #As of now hard code, later we can get it from tenant
-                { product_retailer_id: "cjxara8yg8" },
-                { product_retailer_id: "77p4azrdm0" },
-                { product_retailer_id: "0ruqpgfzpu" },
-                { product_retailer_id: "3e6qwtwdk9" },
-                { product_retailer_id: "uttiznr6ek" },
-              ],
-            },
-          ],
+          name: "catalog_message",
+          parameters: {
+            "thumbnail_product_retailer_id": "va3imabww0",
+          },
+        },
+        footer: {
+          text: "PurePani Catalog",
         },
       },
     }
-
     send_request(tenant, payload)
   end
 
