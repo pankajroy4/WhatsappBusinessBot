@@ -10,9 +10,35 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_09_19_090234) do
+ActiveRecord::Schema[8.0].define(version: 2025_09_29_115256) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "catalogs", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.string "name"
+    t.string "whatsapp_catalog_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["tenant_id"], name: "index_catalogs_on_tenant_id"
+    t.index ["whatsapp_catalog_id"], name: "index_catalogs_on_whatsapp_catalog_id"
+  end
+
+  create_table "products", force: :cascade do |t|
+    t.bigint "catalog_id", null: false
+    t.string "name"
+    t.text "description"
+    t.integer "price", null: false
+    t.string "currency"
+    t.string "availability", default: "in stock"
+    t.string "image_url"
+    t.string "whatsapp_product_id"
+    t.string "retailer_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["catalog_id"], name: "index_products_on_catalog_id"
+    t.index ["whatsapp_product_id"], name: "index_products_on_whatsapp_product_id"
+  end
 
   create_table "sessions", force: :cascade do |t|
     t.bigint "tenant_id", null: false
@@ -34,5 +60,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_09_19_090234) do
     t.datetime "updated_at", null: false
   end
 
+  add_foreign_key "catalogs", "tenants"
+  add_foreign_key "products", "catalogs"
   add_foreign_key "sessions", "tenants"
 end

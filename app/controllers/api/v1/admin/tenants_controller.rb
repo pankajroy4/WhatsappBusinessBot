@@ -2,7 +2,6 @@ module Api
   module V1
     module Admin
       class TenantsController < ApplicationController
-         layout "admin"
         before_action :set_tenant, only: [:edit, :update, :destroy, :show]
 
         def index

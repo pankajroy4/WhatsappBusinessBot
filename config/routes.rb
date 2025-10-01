@@ -1,4 +1,4 @@
-require 'sidekiq/web'
+require "sidekiq/web"
 Rails.application.routes.draw do
   root "api/v1/admin/tenants#index"
   namespace :api do
@@ -7,7 +7,15 @@ Rails.application.routes.draw do
       get "/webhook", to: "webhooks#verify"
 
       namespace :admin do
-        resources :tenants
+        resources :tenants do
+          resources :catalogs do
+            resources :products
+            collection do
+              get :link_catalog_form, path: "link_catalog"
+              post :link_catalog, path: "link_catalog"
+            end
+          end
+        end
       end
     end
   end

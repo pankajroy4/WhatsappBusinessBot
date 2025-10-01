@@ -9,7 +9,11 @@ class Whatsapp::WhatsappService
       "Content-Type" => "application/json",
     }
     resp = HTTParty.post(url, body: payload.to_json, headers: headers)
-    Rails.logger.error("\n***** [WhatsApp #{tenant.name} - #{tenant.id}] Response: #{resp.body} *****")
+    if resp.success?
+      WHATSAPP_LOGGER.info("[WhatsApp #{tenant.name} - #{tenant.id}] Success: #{resp.body}")
+    else
+      WHATSAPP_LOGGER.error("[WhatsApp #{tenant.name} - #{tenant.id}] Error: #{resp.code} - #{resp.body}")
+    end
     resp
   end
 
@@ -67,9 +71,9 @@ class Whatsapp::WhatsappService
         },
         action: {
           name: "catalog_message",
-          parameters: {
-            "thumbnail_product_retailer_id": "va3imabww0",
-          },
+          # parameters: {
+          #   "thumbnail_product_retailer_id": "va3imabww0",
+          # },
         },
         footer: {
           text: "PurePani Catalog",
@@ -89,7 +93,7 @@ class Whatsapp::WhatsappService
         type: "button",
         header: {
           type: "image",
-          image: { link: "https://dc3cb62f00f3.ngrok-free.app/images/purepani.png" },
+          image: { link: "https://efb011db819b.ngrok-free.app/images/purepani.png" },
         },
         body: { text: "Welcome to PurePani! Please choose an option:" },
         footer: { text: "PurePani - Water Bussiness Solution" },
