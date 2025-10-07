@@ -11,6 +11,7 @@
       <strong><%= cat.name %></strong> — <code><%= cat.whatsapp_catalog_id %></code>
       <%= link_to "Edit", edit_api_v1_admin_tenant_catalog_path(@tenant, cat), class: "small-link" %>
       <%= link_to "Products", api_v1_admin_tenant_catalog_products_path(@tenant, cat), class: "small-link" %>
+      <%= link_to "Delete", api_v1_admin_tenant_catalog_path(@tenant, cat), data: { turbo_method: :delete, confirm: "Are you sure?" }, class: "small-link" %>
     </li>
   <% end %>
 </ul>

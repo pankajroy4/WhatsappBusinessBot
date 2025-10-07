@@ -93,7 +93,7 @@ class Whatsapp::WhatsappService
         type: "button",
         header: {
           type: "image",
-          image: { link: "https://efb011db819b.ngrok-free.app/images/purepani.png" },
+          image: { link: "https://a6aa12053439.ngrok-free.app/images/purepani.png" },
         },
         body: { text: "Welcome to PurePani! Please choose an option:" },
         footer: { text: "PurePani - Water Bussiness Solution" },

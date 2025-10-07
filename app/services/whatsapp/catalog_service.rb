@@ -4,6 +4,8 @@ class Whatsapp::CatalogService
 
   CATALOG_API_TOKEN = "EAAU5YcWjogUBPqSi5gjSWtqNwUM43hqXEXdYSVZB9S0PvQj63J4ljL7RZA8DivMOwkFecfgJocZA8EMNVYS7RMMftg54Aj3MTWYkMhCbtROMqxXMvzD5Q2ekFDmutAV29MMaErxOZCCqRGQ4zOZAvNJctBW4CiBun8SzOIYMaZBtuOOUSNTd7OHTN6nywEoltcY11gHzDuxqBnEotMflGdgn6ZBRn5lg9SqDKYidnsW"
 
+
+  # system _user = "EAAU5YcWjogUBPgZBarnrFs2odnbM7PYZB81nPyLpS6UQXLa1L11pcE63ncv5Dr7qrWUd2EnzojZCI48fDIHBVqjgRjRGYFkve8kxRkpST6KMWvXpWFN6ojvpT4NKd77ebHk2f4mgH8x5MEAAuJtMSEXAhdTzpANFkdNdON3r8aZCVwjaQca76ypj4QMTzfTrPdcGWVfTZBcRZA6tptDUmx6n4QZABqu4NTKZCORMeeZAh"
   def initialize(tenant)
     @tenant = tenant
     @catalog_headers = { "Authorization" => "Bearer #{CATALOG_API_TOKEN}" }

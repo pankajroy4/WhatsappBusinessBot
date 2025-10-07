@@ -1,6 +1,6 @@
 class Api::V1::Admin::CatalogsController < ApplicationController
   before_action :set_tenant
-  before_action :set_catalog, only: [:edit, :update]
+  before_action :set_catalog, only: [:edit, :update, :destroy]
 
   def index
     @catalogs = @tenant.catalogs.order(created_at: :desc)
