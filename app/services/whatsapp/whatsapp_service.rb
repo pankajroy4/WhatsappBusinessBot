@@ -317,11 +317,11 @@ class Whatsapp::WhatsappService
           buttons: [
             {
               type: "reply",
-              reply: { id: "CONFIRM_cancel_ORDER", title: "Confirm" },
+              reply: { id: "CONFIRM_CANCEL_ORDER", title: "Confirm" },
             },
             {
               type: "reply",
-              reply: { id: "QUIT_cancel_ORDER", title: "Quit" },
+              reply: { id: "QUIT_CANCEL_ORDER", title: "Quit" },
             },
           ],
         },
