@@ -1,6 +1,12 @@
 # ==================== app/services/whatsapp_service.rb ====================
 class Whatsapp::WhatsappService
   GRAPH_BASE = "https://graph.facebook.com/v23.0"
+  PRODUCT = [
+    { "id" => "fdhs437hsd", "name" => "Red Shoes", "price" => 1499 },
+    { "id" => "pmf9423hr", "name" => "Blue Jeans", "price" => 2299 },
+    { "id" => "vnd392hfa", "name" => "Leather Belt", "price" => 799 },
+  ]
+  #Assume this PRODUCT as databse table. This will be user subscribed products only
 
   def self.send_request(tenant, payload)
     url = "#{GRAPH_BASE}/#{tenant.phone_number_id}/messages"
@@ -67,16 +73,16 @@ class Whatsapp::WhatsappService
       interactive: {
         type: "catalog_message",
         body: {
-          text: "Hello, Welcome to PurePani catlog! Thanks for your interest. Select an item to view details.",
+          text: "Hello, Welcome to SimpleDairy catlog! Thanks for your interest. Select an item to view details.",
         },
         action: {
           name: "catalog_message",
-          # parameters: {
-          #   "thumbnail_product_retailer_id": "va3imabww0",
-          # },
+        # parameters: {
+        #   "thumbnail_product_retailer_id": "va3imabww0",
+        # },
         },
         footer: {
-          text: "PurePani Catalog",
+          text: "SimpleDairy Catalog",
         },
       },
     }
@@ -93,10 +99,46 @@ class Whatsapp::WhatsappService
         type: "button",
         header: {
           type: "image",
-          image: { link: "https://a6aa12053439.ngrok-free.app/images/purepani.png" },
+          image: { link: "https://play-lh.googleusercontent.com/NJ1Yz93X4DKMEssUnNt2upiTiSgSi6goIpU4ko7J2IIcUwVZc5p_XzgzXgzUNuqOUnyg" },
         },
-        body: { text: "Welcome to PurePani! Please choose an option:" },
-        footer: { text: "PurePani - Water Bussiness Solution" },
+        body: { text: "Welcome to SimpleDairy! Please choose an option:" },
+        footer: { text: "SimpleDairy - Daily Dairy needs Solution" },
+        action: {
+          buttons: [
+            {
+              type: "reply",
+              reply: { id: "CANCEL_ORDER", title: "Cancel Order" },
+            },
+            {
+              type: "reply",
+              reply: { id: "CHANGE_ORDER", title: "Change Order" },
+            },
+            {
+              type: "reply",
+              reply: { id: "MORE_ACTION", title: "More Action" },
+            },
+          ],
+        },
+      },
+    }
+
+    send_request(tenant, payload)
+  end
+
+    def self.send_interactive_more_menu(tenant, to)
+    payload = {
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to: to,
+      type: "interactive",
+      interactive: {
+        type: "button",
+        header: {
+          type: "image",
+          image: { link: "https://play-lh.googleusercontent.com/NJ1Yz93X4DKMEssUnNt2upiTiSgSi6goIpU4ko7J2IIcUwVZc5p_XzgzXgzUNuqOUnyg" },
+        },
+        body: { text: "Welcome to SimpleDairy! Please choose an option:" },
+        footer: { text: "SimpleDairy - Daily Dairy needs Solution" },
         action: {
           buttons: [
             {
@@ -106,10 +148,6 @@ class Whatsapp::WhatsappService
             {
               type: "reply",
               reply: { id: "REQUEST_LEAVE", title: "Request Leave" },
-            },
-            {
-              type: "reply",
-              reply: { id: "CHANGE_ORDER", title: "Change Order" },
             },
           ],
         },
@@ -167,7 +205,7 @@ class Whatsapp::WhatsappService
     send_request(tenant, payload)
   end
 
-  def self.send_shift_selection(tenant, to, total)
+  def self.send_shift_selection(tenant, to, text = nil)
     payload = {
       messaging_product: "whatsapp",
       to: to,
@@ -175,16 +213,121 @@ class Whatsapp::WhatsappService
       interactive: {
         type: "button",
         body: {
-          text: "Your order total is ₹#{total}. Please choose your delivery shift:",
+          text: text,
         },
         action: {
           buttons: [
             { type: "reply", reply: { id: "SHIFT_MORNING", title: "Morning" } },
             { type: "reply", reply: { id: "SHIFT_EVENING", title: "Evening" } },
+            { type: "reply", reply: { id: "SHIFT_BOTH", title: "Both" } },
           ],
         },
       },
     }
+    send_request(tenant, payload)
+  end
+
+  def self.send_cancel_order_product_selection(tenant, to, products)
+    indexed_products = products.each_with_index.map do |p, i|
+      { "index" => i + 1, "product_id" => p["id"] }
+    end
+
+    # Store in session for lookup later
+    session = Session.find_by(tenant: tenant, phone: to)
+    session.data["product_mapping"] = indexed_products
+    session.save!
+
+    product_lines = products.each_with_index.map do |item, index|
+      "#{index + 1}️⃣ #{item["name"]} - ₹#{item["price"]}"
+    end.join("\n")
+
+    message_text = <<~MSG
+      Sure! Here is your recent order: 
+      #{product_lines}
+
+      Please reply with the number(s) of the items you want to cancel.
+      Example: *1,3*
+    MSG
+
+    payload = {
+      messaging_product: "whatsapp",
+      to: to,
+      type: "text",
+      text: { body: message_text.strip },
+    }
+
+    send_request(tenant, payload)
+  end
+
+  def self.send_interactive_cancel_order_confirmation(tenant, to, selected_product_indices)
+    session = Session.find_by(tenant: tenant, phone: to)
+    return unless session && session.data.present?
+
+    data = session.data || {}
+    product_mapping = data["product_mapping"] || []
+
+    # Step 1: Map indices to product_ids
+    selected_product_ids = product_mapping
+      .select { |item| selected_product_indices.include?(item["index"]) }
+      .map { |item| item["product_id"] }
+
+    # Step 2: Fetch full product details
+    selected_products = PRODUCT.select { |p| selected_product_ids.include?(p["id"]) }
+
+    shift = data["shift"] || "Not specified"
+    dates = data["dates"] || []
+
+    # Step 3: Format product list (aligned)
+    product_lines = selected_products.each_with_index.map do |item, index|
+      "#{index + 1}️⃣  • #{item["name"]} – ₹#{item["price"]}"
+    end.join("\n")
+
+    # Step 4: Format dates nicely
+    formatted_dates = Array(dates).map do |d|
+      if d.include?("to")
+        # Handle range like "2025-12-22 to 2025-12-28"
+        start_date, end_date = d.split(" to ").map { |x| Date.parse(x).strftime("%b %d, %Y") rescue x }
+        "#{start_date} to #{end_date}"
+      else
+        # Single date like "2025-12-12"
+        Date.parse(d).strftime("%b %d, %Y") rescue d
+      end
+    end.join(", ")
+
+    message_text = <<~MSG
+      You have selected the following product(s) to cancel:
+      #{product_lines}
+
+      Dates for which order will be cancelled:
+      #{formatted_dates}
+
+      Current delivery shift: *#{shift.capitalize}*
+
+      Do you want to confirm the cancellation?
+    MSG
+
+    payload = {
+      messaging_product: "whatsapp",
+      to: to,
+      type: "interactive",
+      interactive: {
+        type: "button",
+        body: { text: message_text.strip },
+        action: {
+          buttons: [
+            {
+              type: "reply",
+              reply: { id: "CONFIRM_cancel_ORDER", title: "Confirm" },
+            },
+            {
+              type: "reply",
+              reply: { id: "QUIT_cancel_ORDER", title: "Quit" },
+            },
+          ],
+        },
+      },
+    }
+
     send_request(tenant, payload)
   end
 
@@ -196,6 +339,42 @@ class Whatsapp::WhatsappService
       type: "text",
       text: {
         body: "Your order (₹#{total}) is scheduled for *#{shift.capitalize}* delivery. Reply 'menu' to continue.",
+      },
+    }
+    send_request(tenant, payload)
+  end
+
+  def self.send_cancel_order_confirmed(tenant, to)
+    message = <<~MSG
+      *Your cancel order request has been accepted!*
+      We have recorded your cancellation successfully.  
+
+      Thank you for using our service.
+    MSG
+
+    payload = {
+      messaging_product: "whatsapp",
+      to: to,
+      type: "text",
+      text: {
+        body: message,
+      },
+    }
+    send_request(tenant, payload)
+  end
+
+  def self.send_cancel_order_quit(tenant, to)
+    message = <<~MSG
+      *You have quited the cancel order process.*
+      No changes have been made to your orders.
+    MSG
+
+    payload = {
+      messaging_product: "whatsapp",
+      to: to, 
+      type: "text",
+      text: {
+        body: message,
       },
     }
     send_request(tenant, payload)

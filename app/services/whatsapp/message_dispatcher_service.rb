@@ -34,6 +34,8 @@ class Whatsapp::MessageDispatcherService
         Whatsapp::ConversationService.handle_user_text(tenant, from, "morning")
       when "SHIFT_EVENING"
         Whatsapp::ConversationService.handle_user_text(tenant, from, "evening")
+      when "SHIFT_BOTH"
+        Whatsapp::ConversationService.handle_user_text(tenant, from, "both")
       else
         Whatsapp::ConversationService.handle_interactive_reply(tenant, from, interactive["button_reply"]["id"])
       end
