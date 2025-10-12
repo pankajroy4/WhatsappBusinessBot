@@ -1,12 +1,15 @@
 # =========================== app/services/conversation_service.rb ========================
 class Whatsapp::ConversationService
   BUTTON_ROUTES = {
-    "CANCEL_ORDER" => :handle_cancel_order_request,
-    "REQUEST_LEAVE" => :handle_leave_request,
     "VIEW_CATALOG" => :handle_view_catalog,
+    "MORE_ACTION" => :handle_more_action,
+
+    "REQUEST_LEAVE" => :handle_leave_request,
+
+    "CANCEL_ORDER" => :handle_cancel_order_request,
     "CONFIRM_CANCEL_ORDER" => :handle_cancel_order_confirm,
     "QUIT_CANCEL_ORDER" => :handle_cancel_order_quit,
-    "MORE_ACTION" => :handle_more_action,
+
     "ORDER_BOOKING" => :handle_order_booking_request,
     "CONFIRM_ORDER_BOOKING" => :handle_order_booking_confirmation,
     "CANCEL_ORDER_BOOKING" => :handle_order_booking_cancellation,
@@ -60,7 +63,8 @@ class Whatsapp::ConversationService
       handle_order_booking_product_selection(session, tenant, from, product_ids)
     when "order_booking_product_selected"
       # We came here when user reply with quantity.We already have index and products ids in session stored.
-      quantities = text.split(",").map(&:strip).map(&:to_i)
+      quantities = text.split(",").map(&:strip).map(&:to_f)
+      puts "============== #{quantities} ==========="
       handle_order_booking_quantity_selection(session, tenant, from, quantities)
     when "order_booking_quantity_selected"
       # We came here when user reply with dates.We already have index and products ids and quantity in session stored.
@@ -113,7 +117,7 @@ class Whatsapp::ConversationService
   # =================== Cancel Order methods handlers ==========================
 
   def self.handle_cancel_order_request(session, tenant, from)
-    session.request_cancel_order!
+    session.cancel_order_request!
     message = <<~MSG
       Please enter the date(s) for which you want to cancel the order.
 
@@ -185,7 +189,7 @@ class Whatsapp::ConversationService
     Whatsapp::WhatsappService.send_order_booking_products(tenant, from)
   end
 
-  def self.handle_order_booking_product_selection(session, tenant, from, text)
+  def self.handle_order_booking_product_selection(session, tenant, from, product_ids)
     session.order_booking_product_selected!
     Whatsapp::WhatsappService.send_order_booking_product_quantity_selection(tenant, from, product_ids)
   end
@@ -195,9 +199,9 @@ class Whatsapp::ConversationService
     session.order_booking_quantity_selected!
 
     data = session.data || {}
-    product_mapping = data["order_booking_product_mapping"] || []
+    product_mapping = data["selected_product_for_order_booking"] || []
     product_mapping.each_with_index do |prod, index|
-      prod["qty"] = quantities[index]&.to_i || 1 #if user do not give the quantity for a selected product then it will 1 bydefault.
+      prod["qty"] = quantities[index] || 1.0 #if user do not give the quantity for a selected product then it will 1 bydefault.
     end
     session.save
 
@@ -214,36 +218,37 @@ class Whatsapp::ConversationService
     Whatsapp::WhatsappService.send_text(tenant, from, message.strip)
   end
 
-  def self.handle_order_booking_date_selection(tenant, from, order_booking_dates)
-    session = Session.find_or_create_by!(tenant: tenant, phone: from)
+  def self.handle_order_booking_date_selection(session, tenant, from, order_booking_dates)
     session.order_booking_date_selected!
-    session.data["dates"] = cancel_order_dates
+    session.data["order_booking_dates"] = order_booking_dates
     session.save!
 
     text = "Please choose shift:"
     Whatsapp::WhatsappService.send_shift_selection(tenant, from, text)
   end
 
-  def self.handle_order_booking_shift_selection(tenant, from, order_booking_shift)
-    session = Session.find_or_create_by!(tenant: tenant, phone: from)
+  def self.handle_order_booking_shift_selection(session, tenant, from, order_booking_shift)
     session.order_booking_shift_selected!
-    session.data["order_booking_shift"] = cancel_order_dates
+    session.data["order_booking_shift"] = order_booking_shift
     session.save!
 
     # Now we send product, quantity, dates, shift, total order etc description and ask for confirmation. We send two buttons.
+     Whatsapp::WhatsappService.send_interactive_order_booking_confirmation(tenant, from)
   end
 
   def self.handle_order_booking_confirmation(session, tenant, from)
-    session.reset!
+    session.order_booking_confirmed!
     session.data["order_booking"] = "confirmed"
     session.save
+    session.reset!
     Whatsapp::WhatsappService.send_order_booking_confirmed(tenant, from)
   end
 
   def self.handle_order_booking_cancellation(session, tenant, from)
-    session.reset!
+    session.order_booking_cancelled!
     session.data["order_booking"] = "Cancelled"
     session.save
+    session.reset!
     Whatsapp::WhatsappService.send_order_booking_cancelled(tenant, from)
   end
 end

@@ -23,6 +23,8 @@ class Session < ApplicationRecord
     state :order_booking_quantity_selected
     state :order_booking_date_selected
     state :order_booking_shift_selected
+    state :order_booking_confirmed
+    state :order_booking_cancelled
     
     # Change Order
     state :order_change_request
@@ -60,13 +62,21 @@ class Session < ApplicationRecord
       transitions from: %i[order_booking_date_selected], to: :order_booking_shift_selected
     end
 
+    event :order_booking_confirmed do 
+      transitions from: %i[order_booking_shift_selected], to: :order_booking_confirmed
+    end
+
+    event :order_booking_concelled do 
+      transitions from: %i[order_booking_shift_selected], to: :order_booking_concelled
+    end
+
     # Cancel Order events
     event :cancel_order_request do
       transitions from: %i[menu idle leave_request order_change_request order_booking_request], to: :cancel_order_request
     end
 
     event :select_cancel_order_shift do
-      transitions from: :cancel_order, to: :cancel_order_shift_selection
+      transitions from: :cancel_order_request, to: :cancel_order_shift_selection
     end
 
     event :select_cancel_order_product do
@@ -86,11 +96,16 @@ class Session < ApplicationRecord
     event :reset do
       transitions from: %i[
         menu
+
         leave_request
+
         cancel_order_confirmation
         cancel_order_shift_selection
         cancel_order_product_selection
         cancel_order_confirmation
+
+        order_booking_confirmed
+        order_booking_concelled
       ], to: :idle
     end
   end

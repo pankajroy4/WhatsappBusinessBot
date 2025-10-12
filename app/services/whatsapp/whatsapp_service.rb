@@ -203,21 +203,58 @@ class Whatsapp::WhatsappService
     send_request(tenant, payload)
   end
 
-  def self.send_interactive_order_booking_confirmation(tenant, to, total, shift)
-    order_id = SecureRandom.hex(4) # later replace with DB id
+  def self.send_interactive_order_booking_confirmation(tenant, to)
+    session = Session.find_by(tenant: tenant, phone: to)
+    return unless session && session.data.present?
+
+    data = session.data || {}
+    selected_products = data["selected_product_for_order_booking"] || []
+
+    shift = data["order_booking_shift"] || "Not specified"
+    dates = data["order_booking_dates"] || []
+
+    total_value = 0.0
+    product_lines = selected_products.each_with_index.map do |item, index|
+      product_value = (item["qty"] * item["price"]).round(2)
+      total_value += product_value
+      "#{index + 1}️⃣  • #{item["name"]} - #{item["qty"]} #{item["unit"]} × ₹#{item["price"]} = ₹#{product_value}"
+    end.join("\n")
+
+    formatted_dates = Array(dates).map do |d|
+      if d.include?("to")
+        start_date, end_date = d.split(" to ").map { |x| Date.parse(x).strftime("%b %d, %Y") rescue x }
+        "#{start_date} to #{end_date}"
+      else
+        Date.parse(d).strftime("%b %d, %Y") rescue d
+      end
+    end.join(", ")
+
+    message_text = <<~MSG
+      *Your Order Summary:* 
+      #{product_lines}
+
+      Total: *₹#{total_value}*
+      Scheduled order date: *#{formatted_dates}*
+      Order delivery shift: *#{shift.capitalize}*
+    MSG
+
     payload = {
       messaging_product: "whatsapp",
       to: to,
       type: "interactive",
       interactive: {
         type: "button",
-        body: {
-          text: "Your order total is ₹#{total}, scheduled for *#{shift.capitalize}* delivery. Do you want to confirm?",
-        },
+        body: { text: message_text.strip },
         action: {
           buttons: [
-            { type: "reply", reply: { id: "CONFIRM_ORDER_#{order_id}", title: "Confirm" } },
-            { type: "reply", reply: { id: "CANCEL_ORDER_#{order_id}", title: "Cancel" } },
+            {
+              type: "reply",
+              reply: { id: "CONFIRM_ORDER_BOOKING", title: "Confirm" },
+            },
+            {
+              type: "reply",
+              reply: { id: "CANCEL_ORDER_BOOKING", title: "Cancel" },
+            },
           ],
         },
       },
@@ -226,25 +263,25 @@ class Whatsapp::WhatsappService
     send_request(tenant, payload)
   end
 
-  def self.send_order_booking_confirmed(tenant, to, order_id, shift)
+  def self.send_order_booking_confirmed(tenant, to)
     payload = {
       messaging_product: "whatsapp",
       to: to,
       type: "text",
       text: {
-        body: "Thank you! Your order ##{order_id} has been confirmed for *#{shift.capitalize}* delivery. We'll notify you once it's out for delivery.",
+        body: "*Thank you!♥️\nYour order has been confirmed!🎉*\nReply menu to explore more!",
       },
     }
     send_request(tenant, payload)
   end
 
-  def self.send_order_booking_cancelled(tenant, to, order_id)
+  def self.send_order_booking_cancelled(tenant, to)
     payload = {
       messaging_product: "whatsapp",
       to: to,
       type: "text",
       text: {
-        body: "Your order ##{order_id} has been cancelled as per your request. If this was a mistake, reply *menu* to place a new order.",
+        body: "Your order has been cancelled as per your request. If this was a mistake, reply *menu* to place a new order.",
       },
     }
 
@@ -320,6 +357,9 @@ class Whatsapp::WhatsappService
 
     # Step 2: Fetch full product details
     selected_products = ALL_PRODUCTS.select { |p| selected_product_ids.include?(p["id"]) }
+    #Now, Here we need to store the selected product
+    data["selected_product_for_order_booking"] = selected_products
+    session.save
 
     # Step 3: Format product list (aligned)
     product_lines = selected_products.each_with_index.map do |item, index|
