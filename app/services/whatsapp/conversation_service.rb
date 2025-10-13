@@ -13,6 +13,10 @@ class Whatsapp::ConversationService
     "ORDER_BOOKING" => :handle_order_booking_request,
     "CONFIRM_ORDER_BOOKING" => :handle_order_booking_confirmation,
     "CANCEL_ORDER_BOOKING" => :handle_order_booking_cancellation,
+
+    "CHANGE_ORDER" => :handle_order_change_request,
+    "CONFIRM_ORDER_CHANGE" => :handle_order_change_confirmation,
+    "CANCEL_ORDER_CHANGE" => :handle_order_change_cancellation,
   }.freeze
 
 
@@ -46,16 +50,20 @@ class Whatsapp::ConversationService
       session.reset! # DO reset only when laves marked successfully.
       Whatsapp::WhatsappService.send_text(tenant, from, "Leave request received for: #{text}")
 
+    #====================== Cancel Order ===================
+
     when "cancel_order_request"
       # we come here, when user reply with start date and end date to cancel the order. Now ask for shift
       handle_cancel_order_date_selection(tenant, from, text)
-    when "cancel_order_shift_selection"
-      # at this point we will have, all dates and shift. Now we will ask for product to cancel. so we will send product list.
+    when "cancel_order_date_selected"
+      # we come here, when user reply with shift
       handle_cancel_order_shift_selection(tenant, from, text)
-    when "cancel_order_product_selection"
-      # at this point we will have, all dates and shift and products. Now we will show the selected product, dates and shift to user and ask for confirmation.
+    when "cancel_order_shift_selected"
+      # we came here when usr replied with producst indices
       product_ids = text.split(",").map(&:strip).map(&:to_i)
       handle_cancel_order_product_selection(tenant, from, product_ids)
+
+    #====================== Order Booking ===================
 
     when "order_booking_request"
       # Here we will get the index of products selected by user to make order booking.
@@ -64,7 +72,6 @@ class Whatsapp::ConversationService
     when "order_booking_product_selected"
       # We came here when user reply with quantity.We already have index and products ids in session stored.
       quantities = text.split(",").map(&:strip).map(&:to_f)
-      puts "============== #{quantities} ==========="
       handle_order_booking_quantity_selection(session, tenant, from, quantities)
     when "order_booking_quantity_selected"
       # We came here when user reply with dates.We already have index and products ids and quantity in session stored.
@@ -72,21 +79,27 @@ class Whatsapp::ConversationService
     when "order_booking_date_selected"
       # We came here when user reply with shifts. Now we have everything, Now asks for confirmations
       handle_order_booking_shift_selection(session, tenant, from, text)
+    
+    #====================== Order Change ===================
+
+    when "order_change_request"
+      # we come here, when user reply with dates of order change. Now ask for shift
+      handle_order_change_date_selection(session, tenant, from, text)
+    when "order_change_date_selected"
+      # we come here, when user reply with shift of order change
+      handle_order_change_shift_selection(session, tenant, from, text)
+    when "order_change_shift_selected"
+      # we come here, when user reply with product index of order change
+      product_ids = text.split(",").map(&:strip).map(&:to_i)
+      handle_order_change_product_selection(session, tenant, from, product_ids)
+    when "order_change_product_selected"
+      # we come here, when user reply with quantity of order change
+      quantities = text.split(",").map(&:strip).map(&:to_f)
+      handle_order_change_quantity_selection(session, tenant, from, quantities)
     else
       session.reset!
       Whatsapp::WhatsappService.send_text(tenant, from, "Sorry, I couldn't process that. Reply 'menu' to start.")
     end
-  end
-
-  #This method is not in use.
-  def self.handle_order(tenant, from, order_data, product_items)
-    session = Session.find_or_create_by!(tenant: tenant, phone: from)
-    session.select_shift!
-    session.update!(data: { order_data: order_data, product_items: product_items }.to_json)
-
-    price = product_items.sum { |item| item["quantity"].to_i * item["item_price"].to_f }
-    text = "Your order total is ₹#{price.round(2)}. Please choose your delivery shift:"
-    Whatsapp::WhatsappService.send_shift_selection(tenant, from, text)
   end
 
   private
@@ -133,7 +146,7 @@ class Whatsapp::ConversationService
 
   def self.handle_cancel_order_date_selection(tenant, from, cancel_order_dates)
     session = Session.find_or_create_by!(tenant: tenant, phone: from)
-    session.select_cancel_order_shift!
+    session.cancel_order_date_selected!
     session.data["dates"] = cancel_order_dates
     session.save!
 
@@ -143,38 +156,33 @@ class Whatsapp::ConversationService
 
   def self.handle_cancel_order_shift_selection(tenant, from, shift)
     session = Session.find_or_create_by!(tenant: tenant, phone: from)
-    session.select_cancel_order_product!
+    session.cancel_order_shift_selected!
     session.data["shift"] = shift
     session.save!
 
-    products = [
-      { "id" => "fdhs437hsd", "name" => "Red Shoes", "price" => 1499 , "unit" => "piece" },
-      { "id" => "pmf9423hr", "name" => "Blue Jeans", "price" => 2299 , "unit" => "piece" },
-      { "id" => "vnd392hfa", "name" => "Leather Belt", "price" => 799 , "unit" => "piece" },
-    ]
-
     #Note as of now we will simple show some products , later it wiil be fetched from database
-    Whatsapp::WhatsappService.send_cancel_order_product_selection(tenant, from, products)
+    Whatsapp::WhatsappService.send_cancel_order_product_selection(tenant, from)
   end
 
   def self.handle_cancel_order_product_selection(tenant, from, product_ids)
     session = Session.find_or_create_by!(tenant: tenant, phone: from)
-    session.select_cancel_order_confirmation!
-    # session.update!(data: { selected_product_ids: product_ids }.to_json)
+    session.cancel_order_product_selected!
     Whatsapp::WhatsappService.send_interactive_cancel_order_confirmation(tenant, from, product_ids)
   end
 
   def self.handle_cancel_order_confirm(session, tenant, from)
-    session.reset!
+    session.cancel_order_confirmed!
     session.data["cancel_order"] = "confimred"
     session.save
+    session.reset!
     Whatsapp::WhatsappService.send_cancel_order_confirmed(tenant, from)
   end
 
   def self.handle_cancel_order_quit(session, tenant, from)
-    session.reset!
+    session.cancel_order_quited!
     session.data["cancel_order"] = "quited"
     session.save
+    session.reset!
     Whatsapp::WhatsappService.send_cancel_order_quit(tenant, from)
   end
 
@@ -232,7 +240,6 @@ class Whatsapp::ConversationService
     session.data["order_booking_shift"] = order_booking_shift
     session.save!
 
-    # Now we send product, quantity, dates, shift, total order etc description and ask for confirmation. We send two buttons.
      Whatsapp::WhatsappService.send_interactive_order_booking_confirmation(tenant, from)
   end
 
@@ -250,5 +257,74 @@ class Whatsapp::ConversationService
     session.save
     session.reset!
     Whatsapp::WhatsappService.send_order_booking_cancelled(tenant, from)
+  end
+
+  # ================= Order Change methods handlers =============================
+
+  def self.handle_order_change_request(session, tenant, from)
+    session.order_change_request!
+    message = <<~MSG
+      Please enter the date(s) for which you want to change the order.
+
+      • For a *single date*: `yyyy-mm-dd`  
+        Example: `2025-12-12`
+
+      • For a *date range*: `yyyy-mm-dd to yyyy-mm-dd`  
+        Example: `2025-12-22 to 2025-12-28`
+    MSG
+
+    Whatsapp::WhatsappService.send_text(tenant, from, message.strip)
+  end
+
+  def self.handle_order_change_date_selection(session, tenant, from, order_change_dates)
+    session.order_change_date_selected!
+    session.data["order_change_dates"] = order_change_dates
+    session.save!
+
+    text = "Please choose shift:"
+    Whatsapp::WhatsappService.send_shift_selection(tenant, from, text)
+  end
+
+  def self.handle_order_change_shift_selection(session, tenant, from, order_change_shift)
+    session.order_change_shift_selected!
+    session.data["order_change_shift"] = order_change_shift
+    session.save!
+
+    # Now we will reply with products.
+    Whatsapp::WhatsappService.send_order_change_product_selection(session, tenant, from)
+  end
+  
+  def self.handle_order_change_product_selection(session, tenant, from, product_ids)
+    session.order_change_product_selected!
+    Whatsapp::WhatsappService.send_order_change_quantity_selection(session, tenant, from, product_ids)
+  end
+
+  def self.handle_order_change_quantity_selection(session, tenant, from, quantities)
+    session.order_change_quantity_selected!
+
+    data = session.data || {}
+    product_mapping = data["selected_product_for_order_change"] || []
+    product_mapping.each_with_index do |prod, index|
+      prod["new_qty"] = quantities[index] || prod["qty"] #if user chhose products, but for some product not given the new qty, then old qty applied.
+    end
+    session.save
+
+    Whatsapp::WhatsappService.send_interactive_order_change_confirmation(session, tenant, from)
+  end
+
+  def self.handle_order_change_confirmation(session, tenant, from)
+    session.order_change_confirmed!
+    session.data["order_change"] = "confirmed"
+    session.save
+    session.reset!
+    Whatsapp::WhatsappService.send_order_change_confirmed(tenant, from)
+  end
+
+  def self.handle_order_change_cancellation(session, tenant, from)
+    session.order_change_cancelled!
+    session.data["order_change"] = "Cancelled"
+    session.save
+    session.reset!
+    Whatsapp::WhatsappService.send_order_change_cancelled(tenant, from)
   end
 end
