@@ -19,7 +19,6 @@ class Whatsapp::ConversationService
     "CANCEL_ORDER_CHANGE" => :handle_order_change_cancellation,
   }.freeze
 
-
   def self.start_menu(tenant, from)
     session = Session.find_or_create_by!(tenant: tenant, phone: from)
     session.show_menu! unless session.menu?
@@ -125,7 +124,6 @@ class Whatsapp::ConversationService
     MSG
     Whatsapp::WhatsappService.send_text(tenant, from, message.strip)
   end
-
 
   # =================== Cancel Order methods handlers ==========================
 
@@ -240,7 +238,7 @@ class Whatsapp::ConversationService
     session.data["order_booking_shift"] = order_booking_shift
     session.save!
 
-     Whatsapp::WhatsappService.send_interactive_order_booking_confirmation(tenant, from)
+    Whatsapp::WhatsappService.send_interactive_order_booking_confirmation(tenant, from)
   end
 
   def self.handle_order_booking_confirmation(session, tenant, from)

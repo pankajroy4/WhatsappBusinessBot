@@ -26,37 +26,6 @@ class Whatsapp::WhatsappService
     { "id" => "vxn8nxgtt", "name" => "Oil", "price" => 160 , "unit" => "Liter", "qty" => 6 },
   ]
 
-  def self.send_order_booking_products(tenant, to)
-    indexed_products = []
-    product_lines = ALL_PRODUCTS.each_with_index.map do |item, index|
-      indexed_products <<  { "index" => index + 1, "product_id" => item["id"] }
-      "#{index + 1}️⃣ #{item["name"]} - ₹#{item["price"]}/#{item["unit"]}"
-    end.join("\n")
-
-    # Store in session for lookup later
-    session = Session.find_by(tenant: tenant, phone: to)
-    session.data["order_booking_product_mapping"] = indexed_products
-    session.save!
-
-    message_text = <<~MSG
-      Please select the products you want to order:
-      #{product_lines}
-
-      Please reply with the number(s) of the items you want to order.
-      Example: *1,3*
-    MSG
-
-    payload = {
-      messaging_product: "whatsapp",
-      to: to,
-      type: "text",
-      text: { body: message_text.strip },
-    }
-
-    send_request(tenant, payload)
-
-  end
-
   def self.send_request(tenant, payload)
     url = "#{GRAPH_BASE}/#{tenant.phone_number_id}/messages"
     headers = {
@@ -210,6 +179,104 @@ class Whatsapp::WhatsappService
     send_request(tenant, payload)
   end
 
+  # Common method
+  def self.send_shift_selection(tenant, to, text = nil)
+    payload = {
+      messaging_product: "whatsapp",
+      to: to,
+      type: "interactive",
+      interactive: {
+        type: "button",
+        body: {
+          text: text,
+        },
+        action: {
+          buttons: [
+            { type: "reply", reply: { id: "SHIFT_MORNING", title: "Morning" } },
+            { type: "reply", reply: { id: "SHIFT_EVENING", title: "Evening" } },
+            { type: "reply", reply: { id: "SHIFT_BOTH", title: "Both" } },
+          ],
+        },
+      },
+    }
+    send_request(tenant, payload)
+  end
+
+  # ====================== Order Booking ==========================
+
+  def self.send_order_booking_products(tenant, to)
+    indexed_products = []
+    product_lines = ALL_PRODUCTS.each_with_index.map do |item, index|
+      indexed_products <<  { "index" => index + 1, "product_id" => item["id"] }
+      "#{index + 1}️⃣ #{item["name"]} - ₹#{item["price"]}/#{item["unit"]}"
+    end.join("\n")
+
+    # Store in session for lookup later
+    session = Session.find_by(tenant: tenant, phone: to)
+    session.data["order_booking_product_mapping"] = indexed_products
+    session.save!
+
+    message_text = <<~MSG
+      Please select the products you want to order:
+      #{product_lines}
+
+      Please reply with the number(s) of the items you want to order.
+      Example: *1,3*
+    MSG
+
+    payload = {
+      messaging_product: "whatsapp",
+      to: to,
+      type: "text",
+      text: { body: message_text.strip },
+    }
+
+    send_request(tenant, payload)
+
+  end
+
+  def self.send_order_booking_product_quantity_selection(tenant, to, selected_product_indices)
+    session = Session.find_by(tenant: tenant, phone: to)
+    return unless session && session.data.present?
+
+    data = session.data || {}
+    product_mapping = data["order_booking_product_mapping"] || []
+
+    # Step 1: Map indices to product_ids
+    selected_product_ids = product_mapping
+      .select { |item| selected_product_indices.include?(item["index"]) }
+      .map { |item| item["product_id"] }
+
+    # Step 2: Fetch full product details
+    selected_products = ALL_PRODUCTS.select { |p| selected_product_ids.include?(p["id"]) }
+    #Now, Here we need to store the selected product
+    data["selected_product_for_order_booking"] = selected_products
+    session.save
+
+    # Step 3: Format product list (aligned)
+    product_lines = selected_products.each_with_index.map do |item, index|
+      "#{index + 1}️⃣  • #{item["name"]} – ₹#{item["price"]}/#{item["unit"]}"
+    end.join("\n")
+
+    message_text = <<~MSG
+      You have selected the following product(s):
+      #{product_lines}
+
+      Please enter the quantities for each, separated by commas in selected products order.
+      Example: 1.5, 0.5
+      *Quantity will be treated as per the given Unit*
+    MSG
+
+    payload = {
+      messaging_product: "whatsapp",
+      to: to,
+      type: "text",
+      text: { body: message_text.strip },
+    }
+
+    send_request(tenant, payload)
+  end
+
   def self.send_interactive_order_booking_confirmation(tenant, to)
     session = Session.find_by(tenant: tenant, phone: to)
     return unless session && session.data.present?
@@ -295,100 +362,7 @@ class Whatsapp::WhatsappService
     send_request(tenant, payload)
   end
 
-  #This method is used for shift selection of every types of events like cancel order, order booking etc.
-  def self.send_shift_selection(tenant, to, text = nil)
-    payload = {
-      messaging_product: "whatsapp",
-      to: to,
-      type: "interactive",
-      interactive: {
-        type: "button",
-        body: {
-          text: text,
-        },
-        action: {
-          buttons: [
-            { type: "reply", reply: { id: "SHIFT_MORNING", title: "Morning" } },
-            { type: "reply", reply: { id: "SHIFT_EVENING", title: "Evening" } },
-            { type: "reply", reply: { id: "SHIFT_BOTH", title: "Both" } },
-          ],
-        },
-      },
-    }
-    send_request(tenant, payload)
-  end
-
-  def self.send_cancel_order_product_selection(tenant, to)
-    indexed_products = []
-    product_lines = PRODUCTS.each_with_index.map do |item, index|
-      indexed_products << { "index" => index + 1, "product_id" => item["id"] }
-      "#{index + 1}️⃣ #{item["name"]} - ₹#{item["price"]}/#{item["unit"]}"
-    end.join("\n")
-
-    # Store in session for lookup later
-    session = Session.find_by(tenant: tenant, phone: to)
-    session.data["cancel_order_product_mapping"] = indexed_products
-    session.save!
-
-    message_text = <<~MSG
-      Sure! Here is your recent order: 
-      #{product_lines}
-
-      Please reply with the number(s) of the items you want to cancel.
-      Example: *1,3*
-    MSG
-
-    payload = {
-      messaging_product: "whatsapp",
-      to: to,
-      type: "text",
-      text: { body: message_text.strip },
-    }
-
-    send_request(tenant, payload)
-  end
-
-  def self.send_order_booking_product_quantity_selection(tenant, to, selected_product_indices)
-    session = Session.find_by(tenant: tenant, phone: to)
-    return unless session && session.data.present?
-
-    data = session.data || {}
-    product_mapping = data["order_booking_product_mapping"] || []
-
-    # Step 1: Map indices to product_ids
-    selected_product_ids = product_mapping
-      .select { |item| selected_product_indices.include?(item["index"]) }
-      .map { |item| item["product_id"] }
-
-    # Step 2: Fetch full product details
-    selected_products = ALL_PRODUCTS.select { |p| selected_product_ids.include?(p["id"]) }
-    #Now, Here we need to store the selected product
-    data["selected_product_for_order_booking"] = selected_products
-    session.save
-
-    # Step 3: Format product list (aligned)
-    product_lines = selected_products.each_with_index.map do |item, index|
-      "#{index + 1}️⃣  • #{item["name"]} – ₹#{item["price"]}/#{item["unit"]}"
-    end.join("\n")
-
-    message_text = <<~MSG
-      You have selected the following product(s):
-      #{product_lines}
-
-      Please enter the quantities for each, separated by commas in selected products order.
-      Example: 1.5, 0.5
-      *Quantity will be treated as per the given Unit*
-    MSG
-
-    payload = {
-      messaging_product: "whatsapp",
-      to: to,
-      type: "text",
-      text: { body: message_text.strip },
-    }
-
-    send_request(tenant, payload)
-  end
+  # ======================= Order Change ==============================
 
   def self.send_order_change_product_selection(session, tenant, to)
     indexed_products = []
@@ -514,25 +488,42 @@ class Whatsapp::WhatsappService
   end
 
   def self.send_order_change_confirmed(tenant, to)
-    payload = {
-      messaging_product: "whatsapp",
-      to: to,
-      type: "text",
-      text: {
-        body: "*Your order has been updated!*\nReply menu to explore more!",
-      },
-    }
-    send_request(tenant, payload)
+    message = "*Your order has been updated!*\nReply menu to explore more!"
+    send_text(tenant, to, message)
   end
 
   def self.send_order_change_cancelled(tenant, to)
+    message = "*Your order update has been cancelled!*\nReply menu to explore more!"
+    send_text(tenant, to, message)
+  end
+
+  # ======================= Cancel Order =================================
+
+  def self.send_cancel_order_product_selection(tenant, to)
+    indexed_products = []
+    product_lines = PRODUCTS.each_with_index.map do |item, index|
+      indexed_products << { "index" => index + 1, "product_id" => item["id"] }
+      "#{index + 1}️⃣ #{item["name"]} - ₹#{item["price"]}/#{item["unit"]}"
+    end.join("\n")
+
+    # Store in session for lookup later
+    session = Session.find_by(tenant: tenant, phone: to)
+    session.data["cancel_order_product_mapping"] = indexed_products
+    session.save!
+
+    message_text = <<~MSG
+      Sure! Here is your recent order: 
+      #{product_lines}
+
+      Please reply with the number(s) of the items you want to cancel.
+      Example: *1,3*
+    MSG
+
     payload = {
       messaging_product: "whatsapp",
       to: to,
       type: "text",
-      text: {
-        body: "*Your order update has been cancelled!*\nReply menu to explore more!",
-      },
+      text: { body: message_text.strip },
     }
 
     send_request(tenant, payload)
@@ -610,19 +601,6 @@ class Whatsapp::WhatsappService
     send_request(tenant, payload)
   end
 
-  def self.send_order_confirmation_with_shift(tenant, to, shift, order_data, product_items)
-    total = product_items.sum { |item| item["quantity"].to_i * item["item_price"].to_f }
-    payload = {
-      messaging_product: "whatsapp",
-      to: to,
-      type: "text",
-      text: {
-        body: "Your order (₹#{total}) is scheduled for *#{shift.capitalize}* delivery. Reply 'menu' to continue.",
-      },
-    }
-    send_request(tenant, payload)
-  end
-
   def self.send_cancel_order_confirmed(tenant, to)
     message = <<~MSG
       *Your cancel order request has been accepted!*
@@ -631,15 +609,7 @@ class Whatsapp::WhatsappService
       Thank you for using our service.
     MSG
 
-    payload = {
-      messaging_product: "whatsapp",
-      to: to,
-      type: "text",
-      text: {
-        body: message,
-      },
-    }
-    send_request(tenant, payload)
+    send_text(tenant, to, message)
   end
 
   def self.send_cancel_order_quit(tenant, to)
@@ -648,14 +618,6 @@ class Whatsapp::WhatsappService
       No changes have been made to your orders.
     MSG
 
-    payload = {
-      messaging_product: "whatsapp",
-      to: to, 
-      type: "text",
-      text: {
-        body: message,
-      },
-    }
-    send_request(tenant, payload)
+    send_text(tenant, to, message)
   end
 end
