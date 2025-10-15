@@ -3,17 +3,8 @@ module Whatsapp
   module Handlers
     class LeaveHandler < BaseHandler
       def start
-        session.leave_request! # uses AASM event
-        message = <<~MSG
-          Please enter the date(s) for which you want *leave*.
-
-          • For a *single date*: `DD-MM-YYYY`
-            Example: `12-08-2025`
-
-          • For a *date range*: `DD-MM-YYYY to DD-MM-YYYY`
-            Example: `12-08-2025 to 18-08-2025`
-        MSG
-        messaging.send_text(from, message.strip)
+        session.leave_request!
+        ask_for_dates(msg_placeholder: "*leave:*")
       end
 
       def handle_text(text)

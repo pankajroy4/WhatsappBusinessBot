@@ -36,6 +36,19 @@ module Whatsapp
       def parse_quantities(text)
         text.to_s.split(",").map(&:strip).reject(&:empty?).map(&:to_f)
       end
+
+      def ask_for_dates(msg_placeholder:)
+        message = <<~MSG
+          Please enter the date(s) for which you want #{msg_placeholder}
+
+          • For a *single date*: `DD-MM-YYYY`
+            Example: `12-08-2025`
+
+          • For a *date range*: `DD-MM-YYYY to DD-MM-YYYY`
+            Example: `12-08-2025 to 18-08-2025`
+        MSG
+        messaging.send_text(from, message.strip)
+      end
     end
   end
 end

@@ -4,16 +4,7 @@ module Whatsapp
     class CancelOrderHandler < BaseHandler
       def start
         session.cancel_order_request!
-        message = <<~MSG
-          Please enter the date(s) for which you want to cancel the order.
-
-          • For a *single date*: `DD-MM-YYYY`
-            Example: `12-08-2025`
-
-          • For a *date range*: `DD-MM-YYYY to DD-MM-YYYY`
-            Example: `12-08-2025 to 18-08-2025`
-        MSG
-        messaging.send_text(from, message.strip)
+        ask_for_dates(msg_placeholder: "*to cancel the order:*")
       end
 
       def handle_text(text)
@@ -45,7 +36,7 @@ module Whatsapp
         return messaging.send_text(from, date_str) unless ok
 
         session.cancel_order_shift_selected!
-        session.data["canceL_order_shift"] = shift
+        session.data["cancel_order_shift"] = shift
         session.save!
         messaging.send_cancel_order_product_selection(session, from)
       end

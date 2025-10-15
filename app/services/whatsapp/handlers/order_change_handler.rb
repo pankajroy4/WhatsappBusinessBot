@@ -4,16 +4,7 @@ module Whatsapp
     class OrderChangeHandler < BaseHandler
       def start
         session.order_change_request!
-        message = <<~MSG
-          Please enter the date(s) for which you want to change the order.
-
-          • For a *single date*: `DD-MM-YYYY`
-            Example: `12-08-2025`
-
-          • For a *date range*: `DD-MM-YYYY to DD-MM-YYYY`
-            Example: `12-08-2025 to 18-08-2025`
-        MSG
-        messaging.send_text(from, message.strip)
+        ask_for_dates(msg_placeholder: "*to change the order:*")
       end
 
       def handle_text(text)

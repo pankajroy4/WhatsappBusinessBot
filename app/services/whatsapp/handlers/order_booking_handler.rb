@@ -45,18 +45,7 @@ module Whatsapp
         session.save!
 
         session.order_booking_quantity_selected!
-
-        message = <<~MSG
-          Please enter the date(s) for which you want order booking.
-
-          • For a *single date*: `DD-MM-YYYY`
-            Example: `12-08-2025`
-
-          • For a *date range*: `DD-MM-YYYY to DD-MM-YYYY`
-            Example: `12-08-2025 to 18-08-2025`
-        MSG
-
-        messaging.send_text(from, message.strip)
+        ask_for_dates(msg_placeholder: "*order booking:*")
       end
 
       def handle_order_booking_date_selection(dates_text)
