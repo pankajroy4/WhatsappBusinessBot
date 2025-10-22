@@ -43,7 +43,7 @@ module Whatsapp
       buttons = [
         { id: "CANCEL_ORDER", title: "Cancel Order" },
         { id: "CHANGE_ORDER", title: "Change Order" },
-        { id: "MORE_ACTION", title: "More Action" },
+        { id: "MORE_ACTION", title: "More Action" }
       ]
       send_buttons(to,
                    body: "Welcome to SimpleDairy! Please choose an option:",
@@ -56,7 +56,7 @@ module Whatsapp
       buttons = [
         { id: "VIEW_CATALOG", title: "View Products" },
         { id: "REQUEST_LEAVE", title: "Request Leave" },
-        { id: "ORDER_BOOKING", title: "Place Order" },
+        { id: "ORDER_BOOKING", title: "Place Order" }
       ]
       send_buttons(to,
                    body: "More actions:",
@@ -70,7 +70,7 @@ module Whatsapp
       buttons = [
         { id: "SHIFT_MORNING", title: "Morning" },
         { id: "SHIFT_EVENING", title: "Evening" },
-        { id: "SHIFT_BOTH", title: "Both" },
+        { id: "SHIFT_BOTH", title: "Both" }
       ]
       send_buttons(to, body: text, buttons: buttons)
     end
@@ -138,7 +138,7 @@ module Whatsapp
       formatted_dates = format_dates(dates)
 
       message_text = <<~MSG
-        *Your Order Summary:* 
+        *Your Order Summary:*
         #{product_lines}
 
         Total: *₹#{total_value}*
@@ -148,7 +148,7 @@ module Whatsapp
 
       buttons = [
         { id: "CONFIRM_ORDER_BOOKING", title: "Confirm" },
-        { id: "CANCEL_ORDER_BOOKING", title: "Cancel" },
+        { id: "CANCEL_ORDER_BOOKING", title: "Cancel" }
       ]
 
       send_buttons(to, body: message_text.strip, buttons: buttons)
@@ -178,7 +178,7 @@ module Whatsapp
       session_obj.save!
 
       message_text = <<~MSG
-        Sure! Here is your order: 
+        Sure! Here is your order:
         #{product_lines}
 
         Please reply with the number(s) of the items you want to change:
@@ -227,7 +227,7 @@ module Whatsapp
       formatted_dates = format_dates(dates)
 
       message_text = <<~MSG
-        *Order Update Summary:* 
+        *Order Update Summary:
         #{product_lines}
 
         Oder will be updated for: *#{formatted_dates}*
@@ -236,7 +236,7 @@ module Whatsapp
 
       buttons = [
         { id: "CONFIRM_ORDER_CHANGE", title: "Confirm" },
-        { id: "CANCEL_ORDER_CHANGE", title: "Cancel" },
+        { id: "CANCEL_ORDER_CHANGE", title: "Cancel" }
       ]
 
       send_buttons(to, body: message_text.strip, buttons: buttons)
@@ -264,7 +264,7 @@ module Whatsapp
       session.save!
 
       message_text = <<~MSG
-        Sure! Here is your recent order: 
+        Sure! Here is your recent order:
         #{product_lines}
 
         Please reply with the number(s) of the items you want to cancel.
@@ -301,7 +301,7 @@ module Whatsapp
 
       buttons = [
         { id: "CONFIRM_CANCEL_ORDER", title: "Confirm" },
-        { id: "QUIT_CANCEL_ORDER", title: "Quit" },
+        { id: "QUIT_CANCEL_ORDER", title: "Quit" }
       ]
 
       send_buttons(to, body: message_text.strip, buttons: buttons)
@@ -310,7 +310,7 @@ module Whatsapp
     def send_cancel_order_confirmed(to)
       message = <<~MSG
         *Your cancel order request has been accepted!*
-        We have recorded your cancellation successfully.  
+        We have recorded your cancellation successfully.
 
         Thank you for using our service.
       MSG
@@ -339,7 +339,7 @@ module Whatsapp
         [
           { "id" => "fdhs437hsd", "name" => "Red Shoes", "price" => 1499, "unit" => "piece" },
           { "id" => "pmf9423hr", "name" => "Blue Jeans", "price" => 2299, "unit" => "piece" },
-          { "id" => "vnd392hfa", "name" => "Leather Belt", "price" => 799, "unit" => "piece" },
+          { "id" => "vnd392hfa", "name" => "Leather Belt", "price" => 799, "unit" => "piece" }
         ]
       when :all_products
         [
@@ -348,13 +348,13 @@ module Whatsapp
           { "id" => "vnd392hfa", "name" => "Leather Belt", "price" => 799, "unit" => "piece" },
           { "id" => "fdhscxf78r", "name" => "Milk", "price" => 50, "unit" => "Liter" },
           { "id" => "pmf85h4gdf", "name" => "Paneer", "price" => 225, "unit" => "KG" },
-          { "id" => "vxn8nxgtt", "name" => "Oil", "price" => 160, "unit" => "Liter" },
+          { "id" => "vxn8nxgtt", "name" => "Oil", "price" => 160, "unit" => "Liter" }
         ]
       when :change_order_products
         [
           { "id" => "fdhscxf78r", "name" => "Milk", "price" => 50, "unit" => "Liter", "qty" => 5 },
           { "id" => "pmf85h4gdf", "name" => "Paneer", "price" => 225, "unit" => "KG", "qty" => 3 },
-          { "id" => "vxn8nxgtt", "name" => "Oil", "price" => 160, "unit" => "Liter", "qty" => 6 },
+          { "id" => "vxn8nxgtt", "name" => "Oil", "price" => 160, "unit" => "Liter", "qty" => 6 }
         ]
       else
         []

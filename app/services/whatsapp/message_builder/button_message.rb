@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 module Whatsapp
   module MessageBuilder
     class ButtonMessage
@@ -6,7 +7,7 @@ module Whatsapp
         interactive = {
           type: "button",
           body: { text: body },
-          action: { buttons: buttons.map { |b| { type: "reply", reply: { id: b[:id], title: b[:title] } } } },
+          action: { buttons: buttons.map { |b| { type: "reply", reply: { id: b[:id], title: b[:title] } } } }
         }
 
         interactive[:footer] = { text: footer } if footer
@@ -22,7 +23,7 @@ module Whatsapp
           recipient_type: "individual",
           to: to,
           type: "interactive",
-          interactive: interactive,
+          interactive: interactive
         }
       end
     end

@@ -1,4 +1,6 @@
+# app/services/whatsapp/api_client.rb
 # frozen_string_literal: true
+
 require "httparty"
 
 module Whatsapp
@@ -17,7 +19,7 @@ module Whatsapp
       url = "/#{@phone_number_id}/messages"
       headers = {
         "Authorization" => "Bearer #{@access_token}",
-        "Content-Type" => "application/json",
+        "Content-Type" => "application/json"
       }
 
       attempts = 0

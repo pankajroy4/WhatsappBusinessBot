@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 module Whatsapp
   module MessageBuilder
     class CatalogMessage
@@ -12,8 +13,8 @@ module Whatsapp
             type: "catalog_message",
             body: { text: body_text },
             action: { name: "catalog_message" },
-            footer: { text: footer },
-          },
+            footer: { text: footer }
+          }
         }
       end
     end

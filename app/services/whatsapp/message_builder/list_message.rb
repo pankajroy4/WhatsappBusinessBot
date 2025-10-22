@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 module Whatsapp
   module MessageBuilder
     class ListMessage
@@ -11,8 +12,8 @@ module Whatsapp
             type: "list",
             header: { type: "text", text: header },
             body: { text: body },
-            action: { button: button_text, sections: sections },
-          },
+            action: { button: button_text, sections: sections }
+          }
         }
       end
     end
