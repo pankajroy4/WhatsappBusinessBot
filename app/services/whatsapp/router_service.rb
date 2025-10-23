@@ -1,5 +1,5 @@
 # app/services/whatsapp/conversation_service.rb
-class Whatsapp::ConversationService
+class Whatsapp::RouterService
   BUTTON_ROUTES = {
     # Direct system actions (handled inline)
     "VIEW_CATALOG" => :send_catalog,

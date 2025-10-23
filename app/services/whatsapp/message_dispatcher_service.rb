@@ -9,7 +9,7 @@ module Whatsapp
       Whatsapp::DedupService.process_once(tenant.id, msg_id) do
         normalized_message = normalize_message(message)
 
-        ConversationService.call(tenant: tenant, from: from, message: normalized_message)
+        RouterService.call(tenant: tenant, from: from, message: normalized_message)
       end
     rescue => e
       Rails.logger.error("[Whatsapp::MessageDispatcherService] #{e.class}: #{e.message}\n#{e.backtrace}")
