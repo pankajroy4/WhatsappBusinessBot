@@ -5,7 +5,7 @@ module Whatsapp
     class CancelOrderHandler < BaseHandler
       def start
         session.cancel_order_request!
-        ask_for_dates(msg_placeholder: "*to cancel the order:*")
+        ask_for_dates
       end
 
       def handle_text(text)
@@ -29,7 +29,7 @@ module Whatsapp
         session.cancel_order_date_selected!
         session.data["cancel_order_dates"] = dates_text
         session.save!
-        messaging.send_shift_selection(from, "Please choose shift:")
+        messaging.send_shift_selection(from, Whatsapp::I18nService.t("shift.body"))
       end
 
       def handle_cancel_order_shift_selection(text)

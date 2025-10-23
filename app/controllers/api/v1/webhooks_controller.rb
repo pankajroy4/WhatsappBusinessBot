@@ -3,7 +3,7 @@ module Api
   module V1
     class WebhooksController < ApplicationController
       skip_before_action :verify_authenticity_token
-      before_action :verify_signature, only: [:receive]
+      before_action :verify_signature, only: [ :receive ]
 
       def verify
         if Whatsapp::WebhookVerificationService.call(params)
@@ -21,7 +21,7 @@ module Api
       private
 
       def verify_signature
-        return head :forbidden unless Whatsapp::SignatureVerifierService.call(
+        head :forbidden unless Whatsapp::SignatureVerifierService.call(
           request.raw_post,
           request.headers["X-Hub-Signature-256"]
         )

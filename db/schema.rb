@@ -43,6 +43,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_09_29_115256) do
   create_table "sessions", force: :cascade do |t|
     t.bigint "tenant_id", null: false
     t.string "phone"
+    t.string "locale", default: "en"
     t.string "state", default: "idle"
     t.jsonb "data", default: {}
     t.datetime "created_at", null: false

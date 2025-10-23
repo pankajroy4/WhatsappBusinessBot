@@ -1,10 +1,11 @@
 # app/services/whatsapp/conversation_service.rb
 class Whatsapp::ConversationService
   BUTTON_ROUTES = {
-    # Direct system actions (handled inline, not via handlers)
+    # Direct system actions (handled inline)
     "VIEW_CATALOG" => :send_catalog,
     "MORE_ACTION" => :send_more_menu,
 
+    # Hanlders
     "REQUEST_LEAVE" => { handler: "Whatsapp::Handlers::LeaveHandler", method: :start },
 
     "CANCEL_ORDER" => { handler: "Whatsapp::Handlers::CancelOrderHandler", method: :start },
@@ -17,23 +18,37 @@ class Whatsapp::ConversationService
 
     "CHANGE_ORDER" => { handler: "Whatsapp::Handlers::OrderChangeHandler", method: :start },
     "CONFIRM_ORDER_CHANGE" => { handler: "Whatsapp::Handlers::OrderChangeHandler", method: :confirm },
-    "CANCEL_ORDER_CHANGE" => { handler: "Whatsapp::Handlers::OrderChangeHandler", method: :cancel },
+    "CANCEL_ORDER_CHANGE" => { handler: "Whatsapp::Handlers::OrderChangeHandler", method: :cancel }
   }.freeze
 
-  attr_reader :tenant, :from, :message, :session, :messaging_service
+  attr_reader :tenant, :from, :message, :session, :messaging_service, :locale
 
   def initialize(tenant:, from:, message:)
     @tenant = tenant
     @from = from
     @message = message
+    # Find or create the WhatsApp session
     @session = Session.find_or_create_by!(tenant: tenant, phone: from)
+    # Lookup associated user (if any)
+    @user = nil # TODO: Finding customer: User.find_by(mobile: from)
+    # Determine locale: user -> session -> fallback
+    # @locale = @user&.locale.presence || @session.locale.presence || "hi"
+    @locale = "hi"
+    # Persist the locale on session if it changed
+    @session.update!(locale: @locale) if @session.locale != @locale
     @messaging_service = Whatsapp::MessagingService.new(tenant)
   end
 
   # Entry point
   def self.call(tenant:, from:, message:)
-    new(tenant: tenant, from: from, message: message).process
+    new(tenant: tenant, from: from, message: message).handle_incoming_message
   end
+
+  def handle_incoming_message
+    Whatsapp::I18nService.with_locale(locale) { process }
+  end
+
+  private
 
   def process
     case message.dig("type")
@@ -42,22 +57,9 @@ class Whatsapp::ConversationService
     when "text"
       handle_text
     else
-      messaging_service.send_text(from, "Sorry, I couldn't process that. Reply 'menu' to start.")
+      handle_unknown_choice
     end
   end
-
-  # Inline (public) actions — called from BUTTON_ROUTES
-  def send_more_menu
-    messaging_service.send_interactive_more_menu(from)
-  end
-
-  def send_catalog
-    # Text can be dynamic , fetch from tenant or waba
-    text = "Hello, Welcome to SimpleDairy catlog! Thanks for your interest. Select an item to view details."
-    messaging_service.send_catalog(from, text)
-  end
-
-  private
 
   # ---------------- Interactive Messages ----------------
   def handle_interactive
@@ -67,11 +69,8 @@ class Whatsapp::ConversationService
     route = BUTTON_ROUTES[id]
     return handle_unknown_choice unless route
 
-    # Direct system actions (no handler)
-    if route.is_a?(Symbol)
-      public_send(route)
-      return
-    end
+    # Direct system actions
+    return send(route) if route.is_a?(Symbol)
 
     # Otherwise, delegate to handler
     handler_class = route[:handler].constantize
@@ -83,25 +82,31 @@ class Whatsapp::ConversationService
     interactive.dig("button_reply", "id") || interactive.dig("list_reply", "id")
   end
 
+  def send_more_menu
+    messaging_service.send_interactive_more_menu(from)
+  end
+
+  def send_catalog
+    text = Whatsapp::I18nService.t("catalog.body", shop_name: tenant.name)
+    messaging_service.send_catalog(from, text)
+  end
+
   # ---------------- Text Messages ----------------
   def handle_text
     text = message.dig("text", "body").to_s.strip
 
-    # quick menu command
     # Note: Here we can reset the state. Need clearification.
     return start_menu if text.downcase == "menu"
 
     # if user types anything initially (idle session)
-    if session.idle? || session.menu?
-      return start_menu
-    end
+    return start_menu if session.idle? || session.menu?
 
     handler = handler_for_state
     if handler
       handler.handle_text(text)
     else
       session.reset! rescue nil
-      messaging_service.send_text(from, "Sorry, I couldn't process that. Please reply 'menu' to start.")
+      messaging_service.send_text(from,  Whatsapp::I18nService.t("responses.invalid_text"))
     end
   end
 
@@ -113,7 +118,7 @@ class Whatsapp::ConversationService
 
   # ---------------- Unknown ----------------
   def handle_unknown_choice
-    messaging_service.send_text(from, "I didn't understand that choice. Reply 'menu' to see options.")
+    messaging_service.send_text(from,  Whatsapp::I18nService.t("responses.unknown_choice"))
   end
 
   # ---------------- Session-based Handlers ----------------
@@ -140,7 +145,7 @@ class Whatsapp::ConversationService
       "order_change_date_selected" => "Whatsapp::Handlers::OrderChangeHandler",
       "order_change_shift_selected" => "Whatsapp::Handlers::OrderChangeHandler",
       "order_change_product_selected" => "Whatsapp::Handlers::OrderChangeHandler",
-      "order_change_quantity_selected" => "Whatsapp::Handlers::OrderChangeHandler",
+      "order_change_quantity_selected" => "Whatsapp::Handlers::OrderChangeHandler"
     }
 
     klass_name = mapping[session.state]

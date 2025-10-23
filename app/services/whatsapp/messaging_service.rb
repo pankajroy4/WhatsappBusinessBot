@@ -4,6 +4,8 @@ module Whatsapp
   class MessagingService
     HEADER_IMAGE_LINK = "https://play-lh.googleusercontent.com/NJ1Yz93X4DKMEssUnNt2upiTiSgSi6goIpU4ko7J2IIcUwVZc5p_XzgzXgzUNuqOUnyg"
 
+    attr_reader :tenant
+
     def initialize(tenant)
       @tenant = tenant
       @client = Whatsapp::ApiClient.new(tenant)
@@ -41,36 +43,38 @@ module Whatsapp
 
     def send_interactive_greeting_menu(to)
       buttons = [
-        { id: "CANCEL_ORDER", title: "Cancel Order" },
-        { id: "CHANGE_ORDER", title: "Change Order" },
-        { id: "MORE_ACTION", title: "More Action" }
+        { id: "CANCEL_ORDER", title: t("buttons.cancel_order") },
+        { id: "CHANGE_ORDER", title: t("buttons.change_order") },
+        { id: "MORE_ACTION", title: t("buttons.more_action") }
       ]
+
       send_buttons(to,
-                   body: "Welcome to SimpleDairy! Please choose an option:",
-                   buttons: buttons,
-                   footer: "SimpleDairy - Daily Dairy needs Solution",
-                   image_link: HEADER_IMAGE_LINK)
+        body: t("greeting.welcome", shop_name: tenant.name),
+        buttons: buttons,
+        footer: t("greeting.footer", shop_name: tenant.name),
+        image_link: HEADER_IMAGE_LINK
+      )
     end
 
     def send_interactive_more_menu(to)
       buttons = [
-        { id: "VIEW_CATALOG", title: "View Products" },
-        { id: "REQUEST_LEAVE", title: "Request Leave" },
-        { id: "ORDER_BOOKING", title: "Place Order" }
+        { id: "VIEW_CATALOG", title: t("buttons.view_catalog") },
+        { id: "REQUEST_LEAVE", title: t("buttons.request_leave") },
+        { id: "ORDER_BOOKING", title: t("buttons.order_booking") }
       ]
       send_buttons(to,
-                   body: "More actions:",
+                   body: t("greeting.welcome", shop_name: tenant.name),
                    buttons: buttons,
-                   footer: "SimpleDairy - Daily Dairy needs Solution",
+                   footer: t("greeting.footer", shop_name: tenant.name),
                    image_link: HEADER_IMAGE_LINK)
     end
 
     # Shift selection (buttons)
     def send_shift_selection(to, text = "Please choose shift:")
       buttons = [
-        { id: "SHIFT_MORNING", title: "Morning" },
-        { id: "SHIFT_EVENING", title: "Evening" },
-        { id: "SHIFT_BOTH", title: "Both" }
+        { id: "SHIFT_MORNING", title: t("buttons.morning") },
+        { id: "SHIFT_EVENING", title: t("buttons.evening") },
+        { id: "SHIFT_BOTH", title: t("buttons.both") }
       ]
       send_buttons(to, body: text, buttons: buttons)
     end
@@ -88,11 +92,10 @@ module Whatsapp
       session.save!
 
       message_text = <<~MSG
-        Please select the products you want to order:
-        #{product_lines}
+          #{t("order_booking.select_products.body")}
+          #{product_lines}
 
-        Please reply with the number(s) of the items you want to order.
-        Example: *1,3*
+          #{t("order_booking.select_products.reply_instruction")}
       MSG
 
       send_text(to, message_text.strip)
@@ -110,12 +113,10 @@ module Whatsapp
       end.join("\n")
 
       message_text = <<~MSG
-        You have selected the following product(s):
+        #{t("order_booking.select_quantities.header")}
         #{product_lines}
 
-        Please enter the quantities for each, separated by commas in selected products order.
-        Example: 1.5, 0.5
-        *Quantity will be treated as per the given Unit*
+        #{t("order_booking.select_quantities.instruction")}
       MSG
 
       send_text(to, message_text.strip)
@@ -136,30 +137,33 @@ module Whatsapp
       end.join("\n")
 
       formatted_dates = format_dates(dates)
+      locale_shift = t("shift.#{shift}")
 
       message_text = <<~MSG
-        *Your Order Summary:*
+        #{t("order_booking.confirmation.header")}
         #{product_lines}
 
-        Total: *₹#{total_value}*
-        Scheduled order date: *#{formatted_dates}*
-        Order delivery shift: *#{shift.capitalize}*
+        #{t("order_booking.confirmation.total", total_value: total_value)}
+        #{t("order_booking.confirmation.date", dates: formatted_dates)}
+        #{t("order_booking.confirmation.shift", shift: locale_shift)}
       MSG
 
       buttons = [
-        { id: "CONFIRM_ORDER_BOOKING", title: "Confirm" },
-        { id: "CANCEL_ORDER_BOOKING", title: "Cancel" }
+        { id: "CONFIRM_ORDER_BOOKING", title: t("buttons.confirm") },
+        { id: "CANCEL_ORDER_BOOKING", title: t("buttons.cancel") }
       ]
 
       send_buttons(to, body: message_text.strip, buttons: buttons)
     end
 
     def send_order_booking_confirmed(to)
-      send_text(to, "*Thank you!*♥️\n*Your order has been confirmed!*🎉\nReply menu to explore more!")
+      text = t("order_booking.confirmed")
+      send_text(to, text)
     end
 
     def send_order_booking_cancelled(to)
-      send_text(to, "Your order has been cancelled as per your request. If this was a mistake, reply *menu* to place a new order.")
+      text = t("order_booking.cancelled")
+      send_text(to, text)
     end
 
     # ---------------------------------- Order Change helpers ------------------------------------------
@@ -178,11 +182,10 @@ module Whatsapp
       session_obj.save!
 
       message_text = <<~MSG
-        Sure! Here is your order:
+        #{t("order_change.select_products.body")}
         #{product_lines}
 
-        Please reply with the number(s) of the items you want to change:
-        Example: *1,3*
+        #{t("order_change.select_products.reply_instruction")}
       MSG
 
       send_text(to, message_text.strip)
@@ -203,12 +206,10 @@ module Whatsapp
       end.join("\n")
 
       message_text = <<~MSG
-        You have selected the following product(s):
+        #{t("order_change.select_quantities.header")}
         #{product_lines}
 
-        Please enter the new quantity for each, separated by commas in selected products order.
-        Example: 1.5, 0.5
-        *Quantity will be treated as per the given Unit*
+        #{t("order_change.select_quantities.instruction")}
       MSG
 
       send_text(to, message_text.strip)
@@ -225,29 +226,30 @@ module Whatsapp
       end.join("\n")
 
       formatted_dates = format_dates(dates)
+      locale_shift = t("shift.#{shift}")
 
       message_text = <<~MSG
-        *Order Update Summary:
+        #{t("order_change.confirmation.header")}
         #{product_lines}
 
-        Oder will be updated for: *#{formatted_dates}*
-        Order delivery shift: *#{shift.capitalize}*
+        #{t("order_change.confirmation.date", dates: formatted_dates)}
+        #{t("order_change.confirmation.shift", shift: locale_shift)}
       MSG
 
       buttons = [
-        { id: "CONFIRM_ORDER_CHANGE", title: "Confirm" },
-        { id: "CANCEL_ORDER_CHANGE", title: "Cancel" }
+        { id: "CONFIRM_ORDER_CHANGE", title: t("buttons.confirm") },
+        { id: "CANCEL_ORDER_CHANGE", title: t("buttons.cancel") }
       ]
 
       send_buttons(to, body: message_text.strip, buttons: buttons)
     end
 
     def send_order_change_confirmed(to)
-      send_text(to, "*Your order has been updated!*\nReply menu to explore more!")
+      send_text(to, t("order_change.confirmed"))
     end
 
     def send_order_change_cancelled(to)
-      send_text(to, "*Your order update has been cancelled!*\nReply menu to explore more!")
+      send_text(to, t("order_change.cancelled"))
     end
 
     # ---------------------------------- Cancel Order helpers --------------------------------------------
@@ -264,11 +266,10 @@ module Whatsapp
       session.save!
 
       message_text = <<~MSG
-        Sure! Here is your recent order:
+        #{t("cancel_order.select_products.body")}
         #{product_lines}
 
-        Please reply with the number(s) of the items you want to cancel.
-        Example: *1,3*
+        #{t("cancel_order.select_products.reply_instruction")}
       MSG
 
       send_text(to, message_text.strip)
@@ -286,45 +287,31 @@ module Whatsapp
       end.join("\n")
 
       formatted_dates = format_dates(dates)
+      locale_shift = t("shift.#{shift}")
 
       message_text = <<~MSG
-        You have selected the following product(s) to cancel:
+        #{t("cancel_order.confirmation.header")}
         #{product_lines}
 
-        Dates for which order will be cancelled:
-        #{formatted_dates}
-
-        Current delivery shift: *#{shift.capitalize}*
-
-        Do you want to confirm the cancellation?
+        #{t("cancel_order.confirmation.date", dates: formatted_dates)}
+        #{t("cancel_order.confirmation.shift", shift: locale_shift)}
+        #{t("cancel_order.confirmation.footer")}
       MSG
 
       buttons = [
-        { id: "CONFIRM_CANCEL_ORDER", title: "Confirm" },
-        { id: "QUIT_CANCEL_ORDER", title: "Quit" }
+        { id: "CONFIRM_CANCEL_ORDER", title: t("buttons.confirm") },
+        { id: "QUIT_CANCEL_ORDER", title: t("buttons.quit") }
       ]
 
       send_buttons(to, body: message_text.strip, buttons: buttons)
     end
 
     def send_cancel_order_confirmed(to)
-      message = <<~MSG
-        *Your cancel order request has been accepted!*
-        We have recorded your cancellation successfully.
-
-        Thank you for using our service.
-      MSG
-
-      send_text(to, message)
+      send_text(to, t("cancel_order.confirmed"))
     end
 
     def send_cancel_order_quit(to)
-      message = <<~MSG
-        *You have quited the cancel order process.*
-        No changes have been made to your orders.
-      MSG
-
-      send_text(to, message)
+      send_text(to, t("cancel_order.quit"))
     end
 
     private
@@ -370,6 +357,10 @@ module Whatsapp
           Date.parse(d).strftime("%b %d, %Y") rescue d
         end
       end.join(", ")
+    end
+
+    def t(key, **opts)
+      Whatsapp::I18nService.t(key, **opts)
     end
   end
 end

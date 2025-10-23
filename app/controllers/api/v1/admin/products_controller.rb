@@ -1,6 +1,6 @@
 class Api::V1::Admin::ProductsController < ApplicationController
   before_action :set_tenant, :set_catalog
-  before_action :set_product, only: [:edit, :update, :destroy]
+  before_action :set_product, only: [ :edit, :update, :destroy ]
 
   def index
     @tenant = Tenant.find(params[:tenant_id])

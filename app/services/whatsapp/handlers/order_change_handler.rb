@@ -5,7 +5,7 @@ module Whatsapp
     class OrderChangeHandler < BaseHandler
       def start
         session.order_change_request!
-        ask_for_dates(msg_placeholder: "*to change the order:*")
+        ask_for_dates
       end
 
       def handle_text(text)
@@ -32,7 +32,7 @@ module Whatsapp
         session.order_change_date_selected!
         session.data["order_change_dates"] = date_str
         session.save!
-        messaging.send_shift_selection(from, "Please choose shift:")
+        messaging.send_shift_selection(from, Whatsapp::I18nService.t("shift.body"))
       end
 
       def handle_order_change_shift_selection(text)

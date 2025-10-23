@@ -2,7 +2,7 @@ module Api
   module V1
     module Admin
       class TenantsController < ApplicationController
-        before_action :set_tenant, only: [:edit, :update, :destroy, :show]
+        before_action :set_tenant, only: [ :edit, :update, :destroy, :show ]
 
         def index
           @tenants = Tenant.all

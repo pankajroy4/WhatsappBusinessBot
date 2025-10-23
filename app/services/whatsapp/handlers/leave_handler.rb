@@ -5,7 +5,7 @@ module Whatsapp
     class LeaveHandler < BaseHandler
       def start
         session.leave_request!
-        ask_for_dates(msg_placeholder: "*leave:*")
+        ask_for_dates
       end
 
       def handle_text(text)
@@ -15,7 +15,7 @@ module Whatsapp
 
           # TODO: Do actual leaves validation.
           session.reset!
-          messaging.send_text(from, "Leave request received for: #{date_str}")
+          messaging.send_text(from,  Whatsapp::I18nService.t("leave.confirmed", date: date_str))
         end
       end
     end

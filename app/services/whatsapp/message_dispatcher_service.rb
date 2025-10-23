@@ -12,7 +12,7 @@ module Whatsapp
         ConversationService.call(tenant: tenant, from: from, message: normalized_message)
       end
     rescue => e
-      Rails.logger.error("[Whatsapp::MessageDispatcherService] #{e.class}: #{e.message}")
+      Rails.logger.error("[Whatsapp::MessageDispatcherService] #{e.class}: #{e.message}\n#{e.backtrace}")
     end
 
     private_class_method
@@ -22,7 +22,7 @@ module Whatsapp
       when "text"
         {
           "type" => "text",
-          "text" => { "body" => message.dig("text", "body").to_s.strip },
+          "text" => { "body" => message.dig("text", "body").to_s.strip }
         }
       when "interactive"
         normalize_interactive(message)
@@ -33,16 +33,14 @@ module Whatsapp
             "type" => "button_reply",
             "button_reply" => {
               "id" => message.dig("button", "payload"),
-              "title" => message.dig("button", "text"),
-            },
-          },
+              "title" => message.dig("button", "text")
+            }
+          }
         }
       else
         { "type" => "unknown" }
       end
     end
-
-    private_class_method
 
     def self.normalize_interactive(message)
       interactive = message["interactive"]

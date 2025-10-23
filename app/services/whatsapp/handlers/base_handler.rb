@@ -21,11 +21,11 @@ module Whatsapp
         end
 
         session.reset! rescue nil
-        messaging.send_text(from, "Sorry, I couldn't process that. Reply 'menu' to start.")
+        messaging.send_text(from,  Whatsapp::I18nService.t("responses.invalid_text"))
       end
 
       def handle_interactive_reply(_payload)
-        messaging.send_text(from, "I couldn't understand that action. Reply 'menu' to start.")
+        messaging.send_text(from, Whatsapp::I18nService.t("responses.unknown_choice"))
       end
 
       protected
@@ -38,15 +38,13 @@ module Whatsapp
         text.to_s.split(",").map(&:strip).reject(&:empty?).map(&:to_f)
       end
 
-      def ask_for_dates(msg_placeholder:)
+      def ask_for_dates
         message = <<~MSG
-          Please enter the date(s) for which you want #{msg_placeholder}
+          #{Whatsapp::I18nService.t("date_prompt.body")}
 
-          • For a *single date*: `DD-MM-YYYY`
-            Example: `12-08-2025`
+          #{Whatsapp::I18nService.t("date_prompt.single_date")}
 
-          • For a *date range*: `DD-MM-YYYY to DD-MM-YYYY`
-            Example: `12-08-2025 to 18-08-2025`
+          #{Whatsapp::I18nService.t("date_prompt.range_date")}
         MSG
         messaging.send_text(from, message.strip)
       end

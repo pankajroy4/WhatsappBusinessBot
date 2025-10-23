@@ -46,7 +46,7 @@ module Whatsapp
         session.save!
 
         session.order_booking_quantity_selected!
-        ask_for_dates(msg_placeholder: "*order booking:*")
+        ask_for_dates
       end
 
       def handle_order_booking_date_selection(dates_text)
@@ -56,7 +56,7 @@ module Whatsapp
         session.order_booking_date_selected!
         session.data["order_booking_dates"] = date_str
         session.save!
-        messaging.send_shift_selection(from, "Please choose shift:")
+        messaging.send_shift_selection(from, Whatsapp::I18nService.t("shift.body"))
       end
 
       def handle_order_booking_shift_selection(text)
