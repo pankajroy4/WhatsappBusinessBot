@@ -1,4 +1,4 @@
-# app/services/whatsapp/conversation_service.rb
+# app/services/whatsapp/router_service.rb
 class Whatsapp::RouterService
   BUTTON_ROUTES = {
     # Direct system actions (handled inline)

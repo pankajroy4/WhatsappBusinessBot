@@ -12,7 +12,8 @@ module Whatsapp
         RouterService.call(tenant: tenant, from: from, message: normalized_message)
       end
     rescue => e
-      Rails.logger.error("[Whatsapp::MessageDispatcherService] #{e.class}: #{e.message}\n#{e.backtrace}")
+      Rails.logger.error("[Whatsapp::MessageDispatcherService] #{e.class}: #{e.message}")
+      Whatsapp::ErrorHandler.handle(tenant, from, e)
     end
 
     private_class_method

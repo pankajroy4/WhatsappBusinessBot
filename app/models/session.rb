@@ -4,156 +4,73 @@ class Session < ApplicationRecord
 
   validates :phone, presence: true
 
+  IDLE_STATES = %i[idle menu].freeze
+  LEAVE_STATES = %i[leave_request].freeze
+  # Later , if we will have multiple steps for leaves also, then we can add here.
+
+  CANCEL_ORDER_STATES = %i[
+    cancel_order_request cancel_order_date_selected cancel_order_shift_selected
+    cancel_order_product_selected cancel_order_confirmed cancel_order_quited
+  ].freeze
+
+  ORDER_BOOKING_STATES = %i[
+    order_booking_request order_booking_product_selected order_booking_quantity_selected
+    order_booking_date_selected order_booking_shift_selected order_booking_confirmed order_booking_cancelled
+  ].freeze
+
+  ORDER_CHANGE_STATES = %i[
+    order_change_request order_change_date_selected order_change_shift_selected
+    order_change_product_selected order_change_quantity_selected order_change_confirmed order_change_cancelled
+  ].freeze
+
+  ALL_STATES = (IDLE_STATES + LEAVE_STATES + CANCEL_ORDER_STATES + ORDER_BOOKING_STATES + ORDER_CHANGE_STATES).freeze
+
+  FLOWS = {
+    order_change: ORDER_CHANGE_STATES,
+    order_booking: ORDER_BOOKING_STATES,
+    cancel_order: CANCEL_ORDER_STATES
+    # leave: LEAVE_STATES # if we will have multiple steps for leaves also, then we can add here.
+  }.freeze
+
+  SINGLE_EVENTS = {
+    show_menu: { from: ALL_STATES, to: :menu },
+    reset: { from: ALL_STATES, to: :idle }
+  }.freeze
+
+  # ====== State Machine ======
   aasm column: :state do
-    state :idle, initial: true
-    state :menu
+    ALL_STATES.each { |s| state s, initial: (s == :idle) }
 
-    # Leaves
-    state :leave_request
-
-    # Cancel Order
-    state :cancel_order_request
-    state :cancel_order_date_selected
-    state :cancel_order_shift_selected
-    state :cancel_order_product_selected
-    state :cancel_order_confirmed
-    state :cancel_order_quited
-
-    # Order Booking
-    state :order_booking_request
-    state :order_booking_product_selected
-    state :order_booking_quantity_selected
-    state :order_booking_date_selected
-    state :order_booking_shift_selected
-    state :order_booking_confirmed
-    state :order_booking_cancelled
-
-    # Order Change
-    state :order_change_request
-    state :order_change_date_selected
-    state :order_change_shift_selected
-    state :order_change_product_selected
-    state :order_change_quantity_selected
-    state :order_change_confirmed
-    state :order_change_cancelled
-
-    # ========== Events =============
-
-    # Menu Event(Initial response)
-    event :show_menu do
-      # transitions from: :any, to: :show_menu   #Needs confirmation.
-      # when user reply with menu at any state then we can show menu. Note: We must reset the state before showing menu.
-      transitions from: %i[idle menu], to: :menu
+    FLOWS.each do |_, states|
+      states.each_cons(2) do |from, to|
+        event to do
+          transitions from: from, to: to
+        end
+      end
     end
 
-    # Order change Events
+    # Multi-flow entry points (allow entering request state from common places)
     event :order_change_request do
       transitions from: %i[idle menu leave_request cancel_order_request order_booking_request], to: :order_change_request
     end
 
-    event :order_change_date_selected do
-      transitions from: %i[order_change_request], to: :order_change_date_selected
-    end
-
-    event :order_change_shift_selected do
-      transitions from: %i[order_change_date_selected], to: :order_change_shift_selected
-    end
-
-    event :order_change_product_selected do
-      transitions from: %i[order_change_shift_selected], to: :order_change_product_selected
-    end
-
-    event :order_change_quantity_selected do
-      transitions from: %i[order_change_product_selected], to: :order_change_quantity_selected
-    end
-
-    event :order_change_confirmed do
-      transitions from: %i[order_change_quantity_selected], to: :order_change_confirmed
-    end
-
-    event :order_change_cancelled do
-      transitions from: %i[order_change_quantity_selected], to: :order_change_cancelled
-    end
-
-    # Order Bookings events
     event :order_booking_request do
       transitions from: %i[idle menu leave_request cancel_order_request order_change_request], to: :order_booking_request
     end
 
-    event :order_booking_product_selected do
-      transitions from: %i[order_booking_request], to: :order_booking_product_selected
-    end
-
-    event :order_booking_quantity_selected do
-      transitions from: %i[order_booking_product_selected], to: :order_booking_quantity_selected
-    end
-
-    event :order_booking_date_selected do
-      transitions from: %i[order_booking_quantity_selected], to: :order_booking_date_selected
-    end
-
-    event :order_booking_shift_selected do
-      transitions from: %i[order_booking_date_selected], to: :order_booking_shift_selected
-    end
-
-    event :order_booking_confirmed do
-      transitions from: %i[order_booking_shift_selected], to: :order_booking_confirmed
-    end
-
-    event :order_booking_cancelled do
-      transitions from: %i[order_booking_shift_selected], to: :order_booking_cancelled
-    end
-
-    # Cancel Order events
     event :cancel_order_request do
       transitions from: %i[menu idle leave_request order_change_request order_booking_request], to: :cancel_order_request
     end
 
-    event :cancel_order_date_selected do
-      transitions from: :cancel_order_request, to: :cancel_order_date_selected
-    end
-
-    event :cancel_order_shift_selected do
-      transitions from: :cancel_order_date_selected, to: :cancel_order_shift_selected
-    end
-
-    event :cancel_order_product_selected do
-      transitions from: :cancel_order_shift_selected, to: :cancel_order_product_selected
-    end
-
-    event :cancel_order_confirmed do
-      transitions from: :cancel_order_product_selected, to: :cancel_order_confirmed
-    end
-
-    event :cancel_order_quited do
-      transitions from: :cancel_order_product_selected, to: :cancel_order_quited
-    end
-
-    # Leave Events
     event :leave_request do
       transitions from: %i[menu idle order_booking_request cancel_order_request order_change_request], to: :leave_request
     end
 
-    # Reset Event
-    event :reset do
-      # transitions from: :any, to: :idle
-      transitions from: %i[
-        menu
-
-        leave_request
-
-        cancel_order_request
-        cancel_order_confirmed
-        cancel_order_quited
-
-        order_booking_request
-        order_booking_confirmed
-        order_booking_cancelled
-
-        order_change_request
-        order_change_confirmed
-        order_change_cancelled
-      ], to: :idle
+    # Single-step or global events
+    SINGLE_EVENTS.each do |event_name, config|
+      event event_name do
+        transitions from: config[:from], to: config[:to]
+      end
     end
   end
 end

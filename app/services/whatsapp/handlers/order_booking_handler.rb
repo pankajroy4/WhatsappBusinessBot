@@ -42,6 +42,7 @@ module Whatsapp
         ok, result = Whatsapp::InputValidator.valid_quantity_list?(quantities, selected_product_count)
         return messaging.send_text(from, result) unless ok
 
+        # Save the quantity in the data hash
         product_mapping.each_with_index { |prod, i| prod["qty"] = result[i] }
         session.save!
 
